@@ -1,0 +1,3272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Controle Financeiro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+img,svg,video,canvas{max-width:100%;}
+:root{
+  --bg:#f0f2f5;--sb:#1a1f36;--sbh:#2a3160;--card:#fff;
+  --border:#e4e6ea;--text:#111827;--muted:#6b7280;
+  --green:#059669;--red:#dc2626;--blue:#2563eb;--amber:#d97706;
+  --sidebar-w:220px;
+  --shadow:0 1px 4px rgba(0,0,0,.08);
+}
+[data-theme="dark"] .type-tab:not(.active){color:var(--text);}
+[data-theme="dark"] .person-opt:not([class*="active-"]){color:var(--text);}
+[data-theme="dark"] .filter-chip:not(.active){color:var(--text);}
+[data-theme="dark"] .btn-outline{color:var(--text);}
+[data-theme="dark"] .nav-sec{color:rgba(255,255,255,.35);}
+[data-theme="dark"] select option{background:var(--card);color:var(--text);}
+[data-theme="dark"] {
+  --bg:#0d1117;--sb:#010409;--sbh:#161b22;--card:#161b22;
+  --border:#30363d;--text:#e6edf3;--muted:#8b949e;
+  --green:#3fb950;--red:#f85149;--blue:#58a6ff;--amber:#d29922;
+  --shadow:0 1px 4px rgba(0,0,0,.4);
+}
+html{height:100%;overflow-x:hidden;}
+body{min-height:100%;overflow-x:hidden;max-width:100vw;touch-action:pan-y;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  width:var(--sidebar-w);background:var(--sb);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;height:100vh;
+  overflow-y:auto;z-index:300;
+  transition:transform .25s ease;
+}
+.logo{padding:18px 16px 12px;border-bottom:1px solid rgba(255,255,255,.08);}
+.logo h2{color:#fff;font-size:15px;font-weight:700;}
+.logo p{color:rgba(255,255,255,.4);font-size:11px;margin-top:2px;}
+.nav-section{padding:14px 10px 2px;font-size:10px;font-weight:600;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.8px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 14px;margin:1px 8px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.6);font-size:14px;user-select:none;min-height:44px;}
+.nav-item:hover,.nav-item.active{background:var(--sbh);color:#fff;}
+.nav-item.active{font-weight:500;}
+.sidebar-bottom{margin-top:auto;padding:12px 8px;border-top:1px solid rgba(255,255,255,.08);}
+.side-btn{border-radius:8px;display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;font-size:13.5px;font-weight:500;margin-bottom:6px;min-height:44px;}
+.side-btn-new{background:rgba(37,99,235,.35);color:#93c5fd;}
+.side-btn-new:hover{background:rgba(37,99,235,.5);}
+
+
+/* ── SIDEBAR OVERLAY (mobile) ── */
+#sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:299;}
+#sidebar-overlay.show{display:block;}
+
+/* ── MAIN ── */
+#main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;max-width:calc(100vw - var(--sidebar-w));overflow-x:hidden;}
+#topbar{
+  background:var(--card);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;
+  height:64px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;top:0;z-index:200;
+}
+#topbar-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0;}
+#topbar-title{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.3px;white-space:nowrap;}
+.month-nav{
+  display:flex;align-items:center;
+  background:var(--bg);
+  border:1.5px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+}
+.month-nav button{
+  background:none;border:none;cursor:pointer;
+  font-size:16px;color:var(--muted);
+  padding:0 11px;height:36px;min-width:36px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s,color .15s;
+}
+.month-nav button:hover{background:var(--border);color:var(--text);}
+#month-label{
+  font-weight:600;font-size:13px;min-width:110px;
+  color:var(--text);padding:0 2px;
+  border-left:1.5px solid var(--border);
+  border-right:1.5px solid var(--border);
+  height:36px;display:flex;align-items:center;justify-content:center;gap:5px;
+}
+#hamburger{
+  display:none;background:none;border:none;cursor:pointer;
+  font-size:20px;color:var(--text);
+  width:36px;height:36px;
+  align-items:center;justify-content:center;
+  border-radius:8px;flex-shrink:0;
+}
+#hamburger:hover{background:var(--bg);}
+#content{padding:20px 28px;flex:1;overflow-x:hidden;min-width:0;max-width:100%;box-sizing:border-box;}
+
+/* ── CARDS ── */
+.cards-grid{min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;}
+.kcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0;}
+.kcard-label{font-size:11px;color:var(--muted);margin-bottom:5px;}
+.kcard-value{font-size:20px;font-weight:700;}
+.kcard-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.amber{color:var(--amber);}
+
+/* ── GRID 2 ── */
+.grid2{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+
+/* ── SECTION CARD ── */
+.sc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;min-width:0;}
+.sc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.sc-title{font-size:14px;font-weight:600;}
+
+/* ── BUTTONS ── */
+.btn{padding:10px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;min-height:40px;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{background:#1d4ed8;}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--text);}
+.btn-outline:hover{background:var(--bg);}
+.btn-sm{padding:6px 12px;font-size:12px;min-height:32px;}
+.icon-btn{background:none;border:none;cursor:pointer;font-size:18px;padding:4px 8px;border-radius:6px;color:var(--muted);line-height:1;font-family:inherit;min-width:32px;min-height:32px;}
+.icon-btn:hover{background:var(--bg);color:var(--red);}
+
+/* ── TRANSACTIONS ── */
+.tx-item{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:8px;}
+.tx-item:hover{background:var(--bg);}
+.tx-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.tx-info{flex:1;min-width:0;}
+.tx-desc{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.tx-meta{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.tx-right{text-align:right;flex-shrink:0;max-width:120px;}
+.tx-amount{font-size:14px;font-weight:700;}
+.tx-amount.income{color:var(--green);}
+.tx-amount.expense{color:var(--red);}
+.tx-date{font-size:11px;color:var(--muted);}
+.person-badge{font-size:10px;padding:1px 6px;border-radius:10px;font-weight:500;white-space:nowrap;}
+.person-luiz{background:#dbeafe;color:#1d4ed8;}
+.person-gabriela{background:#fce7f3;color:#9d174d;}
+.person-patricia{background:#d1fae5;color:#065f46;}
+.person-familia{background:#f3f4f6;color:#374151;}
+.person-p5{background:#fef3c7;color:#92400e;}
+.active-p5{border-color:#d97706 !important;background:#fef3c7 !important;color:#92400e !important;}
+[data-theme="dark"] .active-p5{border-color:#d97706 !important;background:#451a03 !important;color:#fed7aa !important;}
+
+/* ── FILTERS ── */
+.filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center;width:100%;box-sizing:border-box;}
+.filter-chip{padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:12px;color:var(--text);font-weight:500;font-family:inherit;min-height:34px;}
+.filter-chip:hover,.filter-chip.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+.filter-chip.active-green{background:var(--green);border-color:var(--green);color:#fff;}
+.filter-chip.active-pink{background:#db2777;border-color:#db2777;color:#fff;}
+.filter-chip.active-teal{background:#0d9488;border-color:#0d9488;color:#fff;}
+.search-input{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;outline:none;font-family:inherit;min-height:38px;width:100%;}
+.search-input:focus{border-color:var(--blue);}
+
+/* ── FORMS ── */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-group label{font-size:12px;font-weight:500;color:var(--text);opacity:.75;}
+.form-group input,.form-group select,.form-group textarea{
+  border:1px solid var(--border);border-radius:8px;padding:10px;
+  font-size:14px;color:var(--text);background:var(--card);
+  outline:none;font-family:inherit;min-height:42px;width:100%;
+}
+.form-group input:focus,.form-group select:focus{border-color:var(--blue);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:400;display:flex;align-items:flex-end;justify-content:center;padding:0;}
+.modal-box{
+  background:var(--card);border-radius:20px 20px 0 0;
+  padding:20px;width:100%;max-width:540px;
+  max-height:92vh;overflow-y:auto;
+  animation:slideUp .25s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-handle{width:36px;height:4px;background:#e5e7eb;border-radius:4px;margin:0 auto 16px;}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+.type-tabs{display:flex;gap:8px;margin-bottom:16px;}
+.type-tab{flex:1;padding:11px;border:2px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer;font-weight:600;font-size:14px;font-family:inherit;min-height:44px;}
+.type-tab.income.active{border-color:var(--green);background:#ecfdf5;color:var(--green);}
+.type-tab.expense.active{border-color:var(--red);background:#fef2f2;color:var(--red);}
+
+/* ── PERSON SELECTOR ── */
+.person-selector{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.person-opt{padding:8px 14px;border-radius:20px;border:2px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;min-height:40px;transition:all .15s;}
+.person-opt.active-luiz{border-color:#2563eb !important;background:#dbeafe !important;color:#1d4ed8 !important;}
+.person-opt.active-gabriela{border-color:#db2777 !important;background:#fce7f3 !important;color:#9d174d !important;}
+.person-opt.active-patricia{border-color:#0d9488 !important;background:#d1fae5 !important;color:#065f46 !important;}
+.person-opt.active-familia{border-color:#374151 !important;background:#f3f4f6 !important;color:#374151 !important;}
+
+/* ── TABS ── */
+.tab-bar{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto;-webkit-overflow-scrolling:touch;-ms-overflow-style:none;scrollbar-width:none;width:100%;box-sizing:border-box;}
+.tab-btn{padding:10px 14px;border:none;background:none;cursor:pointer;font-size:13px;color:var(--text);opacity:.65;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;font-family:inherit;white-space:nowrap;min-height:42px;}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue);opacity:1;}
+
+/* ── ALERTS ── */
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:flex;gap:7px;align-items:flex-start;}
+.alert-danger{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;}
+.alert-warn{background:#fffbeb;color:#92400e;border:1px solid #fcd34d;}
+.alert-success{background:#ecfdf5;color:#065f46;border:1px solid #6ee7b7;}
+
+/* ── MISC ── */
+.progress-bar{background:#e5e7eb;border-radius:99px;height:7px;overflow:hidden;margin-top:5px;}
+.progress-fill{height:100%;border-radius:99px;}
+.color-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.cat-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.cat-item:last-child{border-bottom:none;}
+.cat-left{display:flex;align-items:center;gap:9px;}
+.cat-icon-box{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.inv-item{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;min-width:0;overflow:hidden;}
+.inv-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1;overflow:hidden;}
+.inv-icon-box{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#eff6ff;}
+.report-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;gap:4px;}
+.report-row:last-child{border-bottom:none;}
+.summary-total{display:flex;justify-content:space-between;font-weight:700;font-size:14px;padding:10px 0;border-top:1px solid var(--border);margin-top:4px;}
+.empty{text-align:center;padding:36px 20px;color:var(--muted);font-size:14px;}
+input[type=color]{width:40px;height:40px;border:1px solid var(--border);border-radius:8px;padding:2px;cursor:pointer;background:none;}
+
+
+/* ── LOGIN ── */
+#login-screen{
+  position:fixed;inset:0;background:var(--sb);
+  display:flex;align-items:center;justify-content:center;
+  z-index:9999;padding:20px;
+}
+.login-box{
+  background:var(--card);border-radius:20px;
+  padding:32px 28px;width:100%;max-width:380px;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);
+}
+.login-logo{text-align:center;margin-bottom:24px;}
+.login-logo h2{font-size:22px;font-weight:800;color:var(--text);margin-top:10px;}
+.login-logo p{font-size:13px;color:var(--muted);margin-top:4px;}
+.login-field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.login-field label{font-size:13px;font-weight:500;color:var(--muted);}
+.login-field input{
+  border:1.5px solid var(--border);border-radius:10px;
+  padding:11px 14px;font-size:15px;color:var(--text);
+  background:var(--bg);outline:none;font-family:inherit;
+}
+.login-field input:focus{border-color:var(--blue);}
+.login-btn{
+  width:100%;padding:13px;border-radius:10px;border:none;
+  background:var(--blue);color:#fff;font-size:15px;font-weight:700;
+  cursor:pointer;font-family:inherit;margin-top:6px;
+}
+.login-btn:hover{background:#1d4ed8;}
+.login-error{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;display:none;}
+.login-link{text-align:center;font-size:13px;color:var(--muted);margin-top:16px;}
+.login-link a{color:var(--blue);cursor:pointer;text-decoration:none;font-weight:500;}
+
+
+/* ── CARTÕES ── */
+.credit-card{
+  width:100%;max-width:320px;height:175px;border-radius:18px;
+  padding:20px 22px;position:relative;color:#fff;
+  display:flex;flex-direction:column;justify-content:space-between;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);user-select:none;
+}
+.credit-card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,.3);}
+.card-chip{width:36px;height:28px;border-radius:5px;background:rgba(255,255,255,.35);
+  border:1px solid rgba(255,255,255,.4);margin-bottom:auto;}
+.card-number{font-size:14px;letter-spacing:2px;opacity:.9;margin-bottom:4px;}
+.card-name-row{display:flex;justify-content:space-between;align-items:flex-end;}
+.card-holder{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.5px;}
+.card-bank{font-size:16px;font-weight:800;letter-spacing:-0.5px;opacity:.95;}
+.card-limit-bar{margin-top:6px;background:rgba(0,0,0,.15);border-radius:4px;height:4px;overflow:hidden;}
+.card-limit-fill{height:100%;border-radius:4px;background:rgba(255,255,255,.7);}
+.card-info{font-size:11px;opacity:.75;margin-top:4px;}
+
+.cards-grid-display{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:16px;}
+
+/* Bank gradients */
+.bk-nubank{background:linear-gradient(135deg,#820ad1,#6200a0);}
+.bk-c6{background:linear-gradient(135deg,#242526,#3a3a3c);}
+.bk-itau{background:linear-gradient(135deg,#ec7000,#c95f00);}
+.bk-santander{background:linear-gradient(135deg,#cc0000,#900000);}
+.bk-bradesco{background:linear-gradient(135deg,#cc2229,#8c151a);}
+.bk-inter{background:linear-gradient(135deg,#ff6600,#cc4400);}
+.bk-caixa{background:linear-gradient(135deg,#005ca9,#003d73);}
+.bk-btg{background:linear-gradient(135deg,#003057,#001a30);}
+.bk-xp{background:linear-gradient(135deg,#111,#333);}
+.bk-bb{background:linear-gradient(135deg,#f7b600,#d49a00);color:#111!important;}
+.bk-sicoob{background:linear-gradient(135deg,#007d3c,#005528);}
+.bk-outro{background:linear-gradient(135deg,#4b5563,#374151);}
+
+/* ── ICON PICKER ── */
+.icon-picker-grid{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;max-height:160px;overflow-y:auto;padding:4px;}
+.icon-opt{width:34px;height:34px;border-radius:8px;border:2px solid transparent;
+  background:var(--bg);cursor:pointer;font-size:18px;display:flex;align-items:center;
+  justify-content:center;transition:all .1s;}
+.icon-opt:hover{background:var(--border);transform:scale(1.1);}
+.icon-opt.selected{border-color:var(--blue);background:#eff6ff;}
+
+/* ── DARK MODE TRANSITIONS ── */
+body,#topbar,#sidebar,.kcard,.sc,.modal-box,.filter-chip,.form-group input,.form-group select,.type-tab,.btn-outline{
+  transition:background-color .2s,border-color .2s,color .2s;
+}
+
+/* ── SETTINGS ── */
+.settings-section{margin-bottom:24px;}
+.settings-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap;}
+.settings-row:last-child{border-bottom:none;}
+.settings-row-left{display:flex;flex-direction:column;gap:2px;}
+.settings-row-title{font-size:14px;font-weight:500;color:var(--text);}
+.settings-row-sub{font-size:12px;color:var(--muted);}
+.settings-action{display:flex;align-items:center;gap:8px;}
+
+/* ── TOGGLE SWITCH ── */
+.toggle-wrap{display:flex;align-items:center;gap:8px;cursor:pointer;}
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-slider{position:absolute;inset:0;background:#d1d5db;border-radius:99px;transition:.2s;}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+.toggle input:checked+.toggle-slider{background:var(--blue);}
+.toggle input:checked+.toggle-slider:before{transform:translateX(20px);}
+[data-theme="dark"] .toggle-slider{background:#374151;}
+
+/* ── SETTINGS PERSON CARD ── */
+.sp-grid{display:flex;flex-direction:column;gap:8px;}
+.sp-row{display:flex;align-items:center;gap:10px;}
+.sp-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;color:#fff;}
+.sp-inp{flex:1;border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--text);background:var(--card);outline:none;font-family:inherit;}
+.sp-inp:focus{border-color:var(--blue);}
+
+
+
+/* ── HOLERITE ── */
+.holerite-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap;gap:4px;}
+.holerite-row:last-child{border-bottom:none;}
+.holerite-row.positive .hr-val{color:var(--green);font-weight:600;}
+.holerite-row.negative .hr-val{color:var(--red);font-weight:600;}
+.holerite-row.neutral .hr-val{color:var(--amber);font-weight:600;}
+.holerite-row.total{background:#f9fafb;margin:4px -16px;padding:10px 16px;border-radius:8px;}
+.holerite-row.total .hr-label{font-weight:700;font-size:14px;}
+.holerite-row.total .hr-val{font-weight:700;font-size:14px;color:var(--green);}
+.hr-label{color:var(--text);word-break:break-word;min-width:0;}
+.hr-label small{display:block;font-size:11px;color:var(--muted);}
+.hr-val{text-align:right;}
+
+/* ── PERSON SUMMARY CARDS ── */
+.person-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;}
+.person-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+.person-card-name{font-size:11px;font-weight:600;margin-bottom:6px;}
+.person-card-inc{font-size:13px;font-weight:700;color:var(--green);word-break:break-word;}
+.person-card-exp{font-size:12px;color:var(--red);margin-top:2px;}
+.person-card-bal{font-size:11px;margin-top:3px;font-weight:600;}
+
+/* ── MOBILE ── */
+@media (min-width: 769px) {
+  html { scrollbar-gutter: stable; }
+}
+@media (max-width: 768px) {
+  #sidebar{transform:translateX(-100%);}
+  #sidebar.open{transform:translateX(0);}
+  #hamburger{display:flex;}
+  #main{margin-left:0;max-width:100vw;}
+  #topbar{padding:0 14px;height:60px;border-radius:0 0 20px 20px;box-shadow:0 4px 12px rgba(0,0,0,.08);}
+  #topbar-title{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;}
+  #content{padding:12px 12px;overflow-x:hidden;}
+  #month-label{min-width:80px;font-size:12px;}
+  #month-text{font-size:12px;}
+  .month-nav button{padding:0 10px;height:34px;min-width:34px;}
+  #content{padding:12px;}
+  .grid2{grid-template-columns:1fr;}
+  .cards-grid{grid-template-columns:repeat(2,1fr);}
+  .person-cards{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .modal-overlay{align-items:flex-end;}
+  .modal-box{border-radius:20px 20px 0 0;max-height:88vh;}
+  .filters{gap:5px;}
+  .filter-chip{font-size:11.5px;padding:5px 10px;}
+  .person-selector{gap:6px;}
+  .person-opt{padding:7px 12px;font-size:12px;}
+}
+@media (max-width: 480px) {
+  .person-cards{grid-template-columns:1fr 1fr;}
+  #month-label{min-width:72px;}
+  .month-nav button{padding:0 8px;}
+  .kcard-value{font-size:17px;}
+}
+@media (max-width: 400px) {
+  .cards-grid{grid-template-columns:1fr 1fr;}
+  .kcard-value{font-size:17px;}
+  .type-tabs{gap:6px;}
+  #month-label{min-width:82px;}
+  #month-text{font-size:11px;}
+  .month-nav button{padding:0 8px;}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<!-- LOGIN SCREEN -->
+<div id="login-screen" style="display:none">
+  <div class="login-box">
+    <div class="login-logo">
+      <div style="font-size:42px">💵</div>
+      <h2 id="login-app-title">Controle Financeiro</h2>
+      <p style="font-size:13px;color:var(--muted);margin-top:4px">Gerencie suas finanças com facilidade</p>
+    </div>
+    <div style="display:flex;border:1px solid var(--border);border-radius:10px;margin-bottom:20px;overflow:hidden">
+      <button id="tab-login" style="flex:1;padding:10px;border:none;background:var(--blue);color:#fff;font-weight:600;cursor:pointer;font-family:inherit;font-size:14px">Entrar</button>
+      <button id="tab-register" style="flex:1;padding:10px;border:none;background:none;color:var(--muted);font-weight:600;cursor:pointer;font-family:inherit;font-size:14px">Criar conta</button>
+    </div>
+    <!-- LOGIN FORM -->
+    <div id="form-login">
+      <div class="login-error" id="login-error" style="display:none"></div>
+      <div class="login-field"><label>E-mail</label><input type="email" id="login-email" placeholder="seu@email.com" autocomplete="email"/></div>
+      <div class="login-field"><label>Senha</label><input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"/></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+        <input type="checkbox" id="remember-email" style="width:16px;height:16px;cursor:pointer;accent-color:var(--blue)"/>
+        <label for="remember-email" style="font-size:13px;color:var(--muted);cursor:pointer">Lembrar meu e-mail</label>
+      </div>
+      <button class="login-btn" id="login-btn">Entrar</button>
+    </div>
+    <!-- REGISTER FORM -->
+    <div id="form-register" style="display:none">
+      <div class="login-error" id="register-error" style="display:none"></div>
+      <div class="login-field"><label>Seu nome</label><input type="text" id="reg-name" placeholder="Ex: Luiz Fernando"/></div>
+      <div class="login-field"><label>E-mail</label><input type="email" id="reg-email" placeholder="seu@email.com"/></div>
+      <div class="login-field"><label>Senha</label><input type="password" id="reg-password" placeholder="Mínimo 6 caracteres"/></div>
+      <div class="login-field"><label>Confirmar senha</label><input type="password" id="reg-password2" placeholder="Repita a senha"/></div>
+      <button class="login-btn" id="register-btn">Criar conta grátis</button>
+    </div>
+  </div>
+</div>
+
+<div id="sidebar-overlay"></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <h2 id="sidebar-app-title">💵 Controle Financeiro</h2>
+  </div>
+  <div class="nav-section">Menu</div>
+  <div class="nav-item active" data-page="dashboard">  <span>📊</span><span>Dashboard</span></div>
+  <div class="nav-item" data-page="transactions">      <span>💰</span><span>Lançamentos</span></div>
+  <div class="nav-item" data-page="reports">           <span>📈</span><span>Relatórios</span></div>
+  <div class="nav-item" data-page="holerite">          <span>📄</span><span>Holerite CLT</span></div>
+  <div class="nav-item" data-page="categories">        <span>🏷️</span><span>Categorias</span></div>
+  <div class="nav-item" data-page="investments">       <span>💹</span><span>Investimentos</span></div>
+  <div class="nav-item" data-page="cards">             <span>💳</span><span>Cartões</span></div>
+  <div class="nav-item" data-page="metas">             <span>🎯</span><span>Metas</span></div>
+  <div class="nav-section">Sistema</div>
+  <div class="nav-item" data-page="settings">          <span>⚙️</span><span>Configurações</span></div>
+  <div class="sidebar-bottom">
+    <div class="side-btn side-btn-new" id="btn-new-sidebar"><span>＋</span><span>Novo lançamento</span></div>
+    <div class="side-btn" id="btn-logout" style="background:rgba(220,38,38,.25);color:#fca5a5;margin-top:6px"><span>🚪</span><span id="sidebar-user-label">Sair</span></div>
+    <input type="file" id="btn-import-file" accept=".json" style="display:none"/>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div id="topbar-left">
+      <button id="hamburger">☰</button>
+      <div id="topbar-title">Dashboard</div>
+    </div>
+    <div class="month-nav">
+      <button id="btn-prev" title="Mês anterior">&#8249;</button>
+      <span id="month-label">
+        <span id="month-icon">📅</span>
+        <span id="month-text"></span>
+      </span>
+      <button id="btn-next" title="Próximo mês">&#8250;</button>
+    </div>
+  </div>
+  <div id="content"></div>
+</div>
+
+<div id="modal-container"></div>
+
+<script>
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+var MS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+var MF=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var COLOR_KEYS=['person-luiz','person-gabriela','person-patricia','person-familia','person-p5'];
+var OPT_KEYS=['active-luiz','active-gabriela','active-patricia','active-familia','active-p5'];
+var PERSON_COLORS={};
+var PERSON_OPT_COLORS={};
+function getPersons(){return lsGet('cf_persons')||['Pessoa 1','Pessoa 2','Pessoa 3','Família',''];}
+function setPersons(v){lsSet('cf_persons',v);}
+var PERSONS=getPersons();
+function rebuildPersonMaps(){
+  PERSONS=getPersons();
+  PERSON_COLORS={};PERSON_OPT_COLORS={};
+  PERSONS.forEach(function(p,i){PERSON_COLORS[p]=COLOR_KEYS[i]||'person-familia';PERSON_OPT_COLORS[p]=OPT_KEYS[i]||'active-familia';});
+}
+rebuildPersonMaps();
+
+function uid(){return 'id'+Date.now()+Math.floor(Math.random()*9999);}
+function today(){return new Date().toISOString().split('T')[0];}
+function fmtBRL(v){return 'R$ '+Math.abs(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtK(v){return 'R$'+(Math.abs(+v||0)/1000).toFixed(1).replace('.',',')+' k';}
+function dateLabel(d){var x=new Date(d+'T00:00:00');return x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}
+var ICON_LIST=['💰','💵','💸','💳','🏦','📈','📉','💹','🏧','🪙','💼','🧾','📊','💡','⚡','🏠','🔑','🏡','🛒','🛍️','🍔','🍕','🍱','☕','🚗','🚌','✈️','⛽','🚇','🚢','💊','❤️','🏥','🦷','💆','🏋️','📚','🎓','🖥️','📱','📶','🎬','🎵','🎮','🎯','🎪','🐾','🐕','🐈','👗','👟','🎁','🌍','🏖️','🎭','🎨','🧴','🏠','📦','🔧','🧹','🧺','💐','📰','📮','🔐','⚙️'];
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function normalizeStr(s){
+  return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+function lsSet(k,v){
+  localStorage.setItem(k,JSON.stringify(v));
+  // Sync to Supabase if it's a data key
+  if(_currentUser&&(SYNC_KEYS.indexOf(k)>=0||k.startsWith('cf_hol_'))){
+    sbSync(k,v);
+  }
+}
+function ge(id){return document.getElementById(id);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function sumType(txs,type){return txs.reduce(function(a,b){return b.type===type?a+b.amount:a;},0);}
+
+// ─── DEFAULT DATA ─────────────────────────────────────────────────────────────
+var DEFAULT_CATS=[
+  {id:'c01',name:'Salário CLT',     type:'income', color:'#059669',icon:'💼'},
+  {id:'c02',name:'PJ / Nota',       type:'income', color:'#2563eb',icon:'🧾'},
+  {id:'c03',name:'Freelance / Extra',type:'income',color:'#7c3aed',icon:'✨'},
+  {id:'c04',name:'Rend. Investimento',type:'income',color:'#d97706',icon:'📈'},
+  {id:'c05',name:'Energia e Gás',   type:'expense',color:'#d97706',icon:'⚡'},
+  {id:'c06',name:'Internet e Tel.', type:'expense',color:'#0891b2',icon:'📶'},
+  {id:'c07',name:'Saúde',           type:'expense',color:'#e11d48',icon:'❤️'},
+  {id:'c08',name:'Alimentação',     type:'expense',color:'#ea580c',icon:'🛒'},
+  {id:'c09',name:'Transporte',      type:'expense',color:'#64748b',icon:'🚌'},
+  {id:'c10',name:'Lazer',           type:'expense',color:'#8b5cf6',icon:'🎬'},
+  {id:'c11',name:'Assinaturas',     type:'expense',color:'#6366f1',icon:'📱'},
+  {id:'c12',name:'Cartão Crédito',  type:'expense',color:'#dc2626',icon:'💳'},
+  {id:'c13',name:'Impostos',        type:'expense',color:'#92400e',icon:'📋'},
+  {id:'c14',name:'Moradia / Obras', type:'expense',color:'#b45309',icon:'🏠'},
+  {id:'c15',name:'Consórcio',       type:'expense',color:'#374151',icon:'🔑'},
+  {id:'c16',name:'Educação',        type:'expense',color:'#1d4ed8',icon:'📚'},
+  {id:'c17',name:'Outros',          type:'expense',color:'#6b7280',icon:'📦'},
+];
+
+var SEED_TX=[ // Dados de exemplo (não usados em produção)
+  {id:'t01',date:'2026-05-05',desc:'Salário CLT',amount:3000,type:'income',cat:'c01',person:'Pessoa 1',notes:''},
+  {id:'t02',date:'2026-05-05',desc:'PJ Alutech',                       amount:1817,  type:'income', cat:'c02',person:'Pessoa 1',    notes:''},
+  {id:'t03',date:'2026-05-05',desc:'PJ / Nota',                         amount:1817,  type:'income', cat:'c02',person:'Pessoa 1',    notes:''},
+  {id:'t04',date:'2026-05-05',desc:'Gabi — Maquiagem (média)',          amount:3500,  type:'income', cat:'c03',person:'Pessoa 2',notes:'Variável mensal'},
+  {id:'t05',date:'2026-05-05',desc:'Consórcio Racon',                   amount:440,   type:'expense',cat:'c15',person:'Família', notes:''},
+  {id:'t06',date:'2026-05-05',desc:'Energia — Light',                   amount:280,   type:'expense',cat:'c05',person:'Família', notes:''},
+  {id:'t07',date:'2026-05-05',desc:'Gás — Naturgy',                     amount:90,    type:'expense',cat:'c05',person:'Família', notes:''},
+  {id:'t08',date:'2026-05-05',desc:'DAS MEI',                           amount:80.90, type:'expense',cat:'c13',person:'Pessoa 1',    notes:''},
+  {id:'t09',date:'2026-05-05',desc:'Internet — Nio Fibra 500MB',        amount:90,    type:'expense',cat:'c06',person:'Família', notes:''},
+  {id:'t10',date:'2026-05-05',desc:'Tim Ultra 1GB',                     amount:129.90,type:'expense',cat:'c06',person:'Família', notes:''},
+  {id:'t11',date:'2026-05-05',desc:'Conv. Saúde',                       amount:597.84,type:'expense',cat:'c07',person:'Família', notes:''},
+  {id:'t12',date:'2026-05-05',desc:'Conv. Dental',                      amount:37.86, type:'expense',cat:'c07',person:'Família', notes:''},
+  {id:'t13',date:'2026-05-05',desc:'Spotify',                           amount:40.90, type:'expense',cat:'c11',person:'Pessoa 1',    notes:'Santander Unique'},
+  {id:'t14',date:'2026-05-05',desc:'Streaming (2x)',                    amount:71.89, type:'expense',cat:'c11',person:'Família', notes:'Santander Unique'},
+  {id:'t15',date:'2026-05-05',desc:'Nando — Serviços (2x)',             amount:69.89, type:'expense',cat:'c11',person:'Pessoa 1',    notes:'Santander Unique'},
+  {id:'t16',date:'2026-05-05',desc:'Gabi assinaturas (2x)',             amount:32.80, type:'expense',cat:'c11',person:'Pessoa 2',notes:'Santander Unique'},
+  {id:'t17',date:'2026-05-15',desc:'Fatura C6 Bank — Maio/26',         amount:8079.62,type:'expense',cat:'c12',person:'Pessoa 1',    notes:'OBRAPRONTADISTRIB, ZUPPER, Dream Express...'},
+  {id:'t18',date:'2026-05-20',desc:'Fatura Itaú — Maio/26',            amount:466.87,type:'expense',cat:'c12',person:'Pessoa 1',    notes:''},
+  {id:'t19',date:'2026-06-01',desc:'OBRAPRONTADISTRIB — 2/5',          amount:1065,  type:'expense',cat:'c14',person:'Pessoa 1',    notes:'Parcela 2 de 5'},
+  {id:'t20',date:'2026-06-01',desc:'ZUPPER — 2/3',                     amount:374.46,type:'expense',cat:'c10',person:'Pessoa 1',    notes:'Parcela 2 de 3'},
+  {id:'t21',date:'2026-06-01',desc:'Dream Express — 17/18',            amount:255.73,type:'expense',cat:'c17',person:'Pessoa 1',    notes:'Parcela 17 de 18'},
+  {id:'t22',date:'2026-06-01',desc:'ZP Gabi Freitas — 5/10',           amount:387.92,type:'expense',cat:'c07',person:'Pessoa 2',notes:'Parcela 5 de 10'},
+  {id:'t23',date:'2026-06-01',desc:'Amazon CC — 3/12',                 amount:189.89,type:'expense',cat:'c17',person:'Pessoa 1',    notes:'Parcela 3 de 12'},
+  {id:'t24',date:'2026-06-01',desc:'Amazon WCT Fitnes — 3/12',         amount:149.91,type:'expense',cat:'c17',person:'Pessoa 1',    notes:'Parcela 3 de 12'},
+  {id:'t25',date:'2026-06-01',desc:'Cobasi — 2/3',                     amount:138.81,type:'expense',cat:'c08',person:'Pessoa 1',    notes:'Parcela 2 de 3'},
+  {id:'t26',date:'2026-06-01',desc:'Shopee Luxhair Gabi — 2/12',       amount:74.33, type:'expense',cat:'c17',person:'Pessoa 2',notes:'Parcela 2 de 12'},
+  {id:'t27',date:'2026-06-01',desc:'Shopee Atcomex Gabi — 2/12',       amount:104.74,type:'expense',cat:'c17',person:'Pessoa 2',notes:'Parcela 2 de 12'},
+  {id:'t28',date:'2026-06-01',desc:'Kabum — 10/10 (Santander)',        amount:459.78,type:'expense',cat:'c16',person:'Pessoa 1',    notes:'Última parcela'},
+  {id:'t29',date:'2026-06-01',desc:'LG Electronics — 9/10 (Santander)',amount:265.90,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t30',date:'2026-06-01',desc:'PicPay Pess.1 — 3/3 (Santander)',    amount:676.27,type:'expense',cat:'c17',person:'Pessoa 1',    notes:'Última parcela'},
+  {id:'t31',date:'2026-06-01',desc:'Pedro Henrique — 6/10 (Santander)',amount:230.50,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t32',date:'2026-07-01',desc:'OBRAPRONTADISTRIB — 3/5',          amount:1065,  type:'expense',cat:'c14',person:'Pessoa 1',    notes:''},
+  {id:'t33',date:'2026-07-01',desc:'ZUPPER — 3/3 (última)',            amount:374.46,type:'expense',cat:'c10',person:'Pessoa 1',    notes:'Última parcela'},
+  {id:'t34',date:'2026-07-01',desc:'Dream Express — 18/18 (última)',   amount:255.73,type:'expense',cat:'c17',person:'Pessoa 1',    notes:'Última parcela'},
+  {id:'t35',date:'2026-07-01',desc:'ZP Gabi Freitas — 6/10',           amount:387.92,type:'expense',cat:'c07',person:'Pessoa 2',notes:''},
+  {id:'t36',date:'2026-07-01',desc:'Amazon CC — 4/12',                 amount:189.89,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t37',date:'2026-07-01',desc:'Amazon WCT Fitnes — 4/12',         amount:149.91,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t38',date:'2026-07-01',desc:'Cobasi — 3/3 (última)',            amount:138.81,type:'expense',cat:'c08',person:'Pessoa 1',    notes:'Última parcela'},
+  {id:'t39',date:'2026-07-01',desc:'Shopee Luxhair Gabi — 3/12',       amount:74.33, type:'expense',cat:'c17',person:'Pessoa 2',notes:''},
+  {id:'t40',date:'2026-07-01',desc:'Shopee Atcomex Gabi — 3/12',       amount:104.74,type:'expense',cat:'c17',person:'Pessoa 2',notes:''},
+  {id:'t41',date:'2026-07-01',desc:'LG Electronics — 10/10 (última)',  amount:265.90,type:'expense',cat:'c17',person:'Pessoa 1',    notes:'Última parcela'},
+  {id:'t42',date:'2026-07-01',desc:'Pedro Henrique — 7/10',            amount:230.50,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t43',date:'2026-08-01',desc:'OBRAPRONTADISTRIB — 4/5',          amount:1065,  type:'expense',cat:'c14',person:'Pessoa 1',    notes:''},
+  {id:'t44',date:'2026-08-01',desc:'ZP Gabi Freitas — 7/10',           amount:387.92,type:'expense',cat:'c07',person:'Pessoa 2',notes:''},
+  {id:'t45',date:'2026-08-01',desc:'Amazon CC — 5/12',                 amount:189.89,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t46',date:'2026-08-01',desc:'Amazon WCT Fitnes — 5/12',         amount:149.91,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t47',date:'2026-08-01',desc:'Shopee Luxhair Gabi — 4/12',       amount:74.33, type:'expense',cat:'c17',person:'Pessoa 2',notes:''},
+  {id:'t48',date:'2026-08-01',desc:'Shopee Atcomex Gabi — 4/12',       amount:104.74,type:'expense',cat:'c17',person:'Pessoa 2',notes:''},
+  {id:'t49',date:'2026-08-01',desc:'Pedro Henrique — 8/10',            amount:230.50,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t50',date:'2026-09-01',desc:'OBRAPRONTADISTRIB — 5/5 (última)', amount:1065,  type:'expense',cat:'c14',person:'Pessoa 1',    notes:'Última parcela'},
+  {id:'t51',date:'2026-09-01',desc:'ZP Gabi Freitas — 8/10',           amount:387.92,type:'expense',cat:'c07',person:'Pessoa 2',notes:''},
+  {id:'t52',date:'2026-09-01',desc:'Amazon CC — 6/12',                 amount:189.89,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t53',date:'2026-09-01',desc:'Amazon WCT Fitnes — 6/12',         amount:149.91,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+  {id:'t54',date:'2026-09-01',desc:'Shopee Luxhair Gabi — 5/12',       amount:74.33, type:'expense',cat:'c17',person:'Pessoa 2',notes:''},
+  {id:'t55',date:'2026-09-01',desc:'Shopee Atcomex Gabi — 5/12',       amount:104.74,type:'expense',cat:'c17',person:'Pessoa 2',notes:''},
+  {id:'t56',date:'2026-09-01',desc:'Pedro Henrique — 9/10',            amount:230.50,type:'expense',cat:'c17',person:'Pessoa 1',    notes:''},
+];
+
+var SEED_INV=[
+  {id:'i01',name:'FGTS',            type:'FGTS',     amount:308.67,totalValue:5500, date:'2026-01-01',notes:'Depósito mensal automático'},
+  {id:'i02',name:'Consórcio Racon', type:'Consórcio',amount:440,   totalValue:26400,date:'2026-01-01',notes:'60 parcelas de R$440'},
+];
+
+
+// ─── SUPABASE ────────────────────────────────────────────────────────────────
+var SUPA_URL='https://gapxqjilbudukwkyjgra.supabase.co';
+var SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdhcHhxamlsYnVkdWt3a3lqZ3JhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyODU5MzksImV4cCI6MjA5NDg2MTkzOX0.pFWrwbLA_hgGEz8cUw2_rDqrOxy9SsyKg81fgiy4MvY';
+var supa=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+var _currentUser=null;
+
+// DATA KEYS to sync with Supabase
+var SYNC_KEYS=['cf_tx','cf_cats','cf_inv','cf_cards','cf_metas','cf_parcelas','cf_alertas','cf_persons','cf_title','cf_theme'];
+
+// Sync a key to Supabase in background
+async function sbSync(key,value){
+  try{
+    if(!_currentUser)return;
+    await supa.from('user_data').upsert({user_id:_currentUser.id,key:key,value:value,updated_at:new Date().toISOString()});
+  }catch(e){console.warn('Sync error:',e);}
+}
+
+// Load all user data from Supabase into localStorage
+async function loadFromSupabase(){
+  try{
+    // Clear any leftover local data before loading fresh from cloud
+    clearLocalData();
+    var res=await supa.from('user_data').select('key,value');
+    if(res.data&&res.data.length>0){
+      // User has cloud data - load it
+      res.data.forEach(function(r){localStorage.setItem(r.key,JSON.stringify(r.value));});
+    }
+    // New users get default categories but empty transactions
+    if(!lsGet('cf_cats')){lsSet('cf_cats',DEFAULT_CATS);}
+    // Rebuild persons map with loaded data so PERSONS array is up to date
+    rebuildPersonMaps();
+    // Also restore theme and app title
+    setTheme(getTheme());
+    updateAppTitle();
+  }catch(e){console.warn('Load error:',e);}
+}
+
+// Clear all local financial data on logout
+function clearLocalData(){
+  SYNC_KEYS.forEach(function(k){localStorage.removeItem(k);});
+  Object.keys(localStorage).filter(function(k){return k.startsWith('cf_hol_');}).forEach(function(k){localStorage.removeItem(k);});
+}
+
+function isAdmin(){return true;} // each user owns their data
+function getCurrentUser(){return _currentUser;}
+
+function updateSidebarUser(){
+  var lbl=ge('sidebar-user-label');
+  if(lbl&&_currentUser){
+    var name=(_currentUser.user_metadata&&_currentUser.user_metadata.name)||_currentUser.email||'';
+    lbl.textContent='Sair ('+name+')';
+  }
+}
+
+function showLoading(msg){
+  var el=ge('supa-loading');
+  if(!el){
+    el=document.createElement('div');el.id='supa-loading';
+    el.style.cssText='position:fixed;inset:0;background:var(--sb);z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';
+    el.innerHTML='<div style="font-size:48px">💵</div><div style="color:#fff;font-size:15px;font-weight:500">'+msg+'</div><div style="width:36px;height:36px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite"></div>';
+    document.head.insertAdjacentHTML('beforeend','<style>@keyframes spin{to{transform:rotate(360deg)}}</style>');
+    document.body.appendChild(el);
+  } else {
+    el.querySelector('div:nth-child(2)').textContent=msg;
+    el.style.display='flex';
+  }
+}
+
+function hideLoading(){var el=ge('supa-loading');if(el)el.style.display='none';}
+
+function showLoginScreen(){
+  var ls=ge('login-screen');if(ls)ls.style.display='flex';
+  var lt=ge('login-app-title');if(lt)lt.textContent=getAppTitle();
+  setTheme(getTheme());
+  ge('form-login').style.display='block';
+  ge('form-register').style.display='none';
+  ge('tab-login').style.background='var(--blue)';ge('tab-login').style.color='#fff';
+  ge('tab-register').style.background='none';ge('tab-register').style.color='var(--muted)';
+  // Pre-fill saved email
+  var savedEmail=localStorage.getItem('cf_saved_email');
+  if(savedEmail){
+    var emailEl=ge('login-email');
+    var remEl=ge('remember-email');
+    if(emailEl)emailEl.value=savedEmail;
+    if(remEl)remEl.checked=true;
+    // Focus password field directly
+    setTimeout(function(){var p=ge('login-password');if(p)p.focus();},100);
+  }
+}
+
+function hideLoginScreen(){var ls=ge('login-screen');if(ls)ls.style.display='none';}
+
+function showLoginError(msg){var el=ge('login-error');if(el){el.textContent=msg;el.style.display='block';}}
+function showRegisterError(msg){var el=ge('register-error');if(el){el.textContent=msg;el.style.display='block';}}
+
+async function doLogin(){
+  var email=(ge('login-email').value||'').trim().toLowerCase();
+  var pwd=ge('login-password').value||'';
+  if(!email||!pwd){showLoginError('Preencha e-mail e senha.');return;}
+  ge('login-btn').textContent='Entrando...';ge('login-btn').disabled=true;
+  ge('login-error').style.display='none';
+  var res=await supa.auth.signInWithPassword({email:email,password:pwd});
+  if(res.error){showLoginError(res.error.message==='Invalid login credentials'?'E-mail ou senha incorretos.':res.error.message);ge('login-btn').textContent='Entrar';ge('login-btn').disabled=false;return;}
+  // Save email if "remember" is checked
+  var rememberEl=ge('remember-email');
+  if(rememberEl&&rememberEl.checked){
+    localStorage.setItem('cf_saved_email',email);
+  } else {
+    localStorage.removeItem('cf_saved_email');
+  }
+}
+
+async function doRegister(){
+  var name=(ge('reg-name').value||'').trim();
+  var email=(ge('reg-email').value||'').trim().toLowerCase();
+  var pwd=ge('reg-password').value||'';
+  var pwd2=ge('reg-password2').value||'';
+  if(!name||!email||!pwd){showRegisterError('Preencha todos os campos.');return;}
+  if(pwd.length<6){showRegisterError('Senha deve ter pelo menos 6 caracteres.');return;}
+  if(pwd!==pwd2){showRegisterError('As senhas não coincidem.');return;}
+  ge('register-btn').textContent='Criando conta...';ge('register-btn').disabled=true;
+  ge('register-error').style.display='none';
+  var res=await supa.auth.signUp({email:email,password:pwd,options:{data:{name:name}}});
+  if(res.error){showRegisterError(res.error.message);ge('register-btn').textContent='Criar conta';ge('register-btn').disabled=false;return;}
+  if(res.data.session===null){showRegisterError('Verifique seu e-mail para confirmar o cadastro.');ge('register-btn').textContent='Criar conta';ge('register-btn').disabled=false;}
+}
+
+async function doLogout(){
+  if(!confirm('Deseja sair da conta?'))return;
+  await supa.auth.signOut();
+  clearLocalData();_currentUser=null;
+  showLoginScreen();
+}
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+// ── THEME ────────────────────────────────────────────────────────────────────
+function getTheme(){return lsGet('cf_theme')||'light';}
+function setTheme(t){lsSet('cf_theme',t);document.documentElement.setAttribute('data-theme',t);}
+function getAppTitle(){return lsGet('cf_title')||'Controle Financeiro';}
+function setAppTitle(v){lsSet('cf_title',v);updateAppTitle();}
+function updateAppTitle(){
+  var t=getAppTitle();
+  document.title=t;
+  var el2=ge('sidebar-app-title');
+  if(el2)el2.textContent='💵 '+t;
+}
+// Apply saved theme immediately
+setTheme(getTheme());
+
+var S={
+  page:'dashboard',
+  year:new Date().getFullYear(),month:new Date().getMonth(),
+  filter:'all',personFilter:'all',search:'',repPerson:'all',
+  catTab:'expense',repTab:'monthly',txType:'expense',txPerson:'Pessoa 1',
+};
+
+function getTx(){return lsGet('cf_tx')||[];}
+function setTx(v){lsSet('cf_tx',v);}
+function getCats(){return lsGet('cf_cats')||DEFAULT_CATS;}
+function setCats(v){lsSet('cf_cats',v);}
+function getInv(){return lsGet('cf_inv')||[];}
+function setInv(v){lsSet('cf_inv',v);}
+
+function getMonthTx(){
+  return getTx().filter(function(t){
+    var d=new Date(t.date+'T00:00:00');
+    return d.getFullYear()===S.year&&d.getMonth()===S.month;
+  });
+}
+function buildCatMap(){var m={};getCats().forEach(function(c){m[c.id]=c;});return m;}
+
+// ─── SVG CHARTS ───────────────────────────────────────────────────────────────
+function barSVG(data,h){
+  if(!data||!data.length)return'<div class="empty">Sem dados suficientes</div>';
+  var W=480,H=h||190,pl=44,pr=16,pt=8,pb=26;
+  var cW=W-pl-pr,cH=H-pt-pb;
+  var vals=[];data.forEach(function(d){vals.push(d.a||0);vals.push(d.b||0);});
+  var maxV=Math.max.apply(null,vals.concat([1]));
+  var bW=Math.floor(cW/data.length);
+  var bP=Math.max(3,Math.floor(bW*.1));
+  var out='';
+  for(var i=0;i<=4;i++){
+    var v=Math.round(maxV/4*i);
+    var y=H-pb-Math.round(cH*i/4);
+    out+='<text x="'+(pl-5)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="#9ca3af">'+fmtK(v)+'</text>';
+    out+='<line x1="'+pl+'" y1="'+y+'" x2="'+(W-pr)+'" y2="'+y+'" stroke="#f0f0f0"/>';
+  }
+  for(var i=0;i<data.length;i++){
+    var d=data[i];var x=pl+i*bW;
+    var sw=Math.max(4,Math.floor((bW-bP*2)/2));
+    if(d.a>0){var bh=Math.max(1,Math.round(cH*d.a/maxV));out+='<rect x="'+(x+bP)+'" y="'+(H-pb-bh)+'" width="'+sw+'" height="'+bh+'" fill="#059669" rx="3"/>';}
+    if(d.b>0){var bh2=Math.max(1,Math.round(cH*d.b/maxV));out+='<rect x="'+(x+bP+sw+2)+'" y="'+(H-pb-bh2)+'" width="'+sw+'" height="'+bh2+'" fill="#dc2626" rx="3"/>';}
+    out+='<text x="'+(x+bW/2)+'" y="'+(H-pb+14)+'" text-anchor="middle" font-size="10" fill="#9ca3af">'+esc(d.label)+'</text>';
+  }
+  return'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:'+H+'px">'+out+'</svg>';
+}
+
+function pieSVG(data,sz){
+  if(!data||!data.length)return'<div class="empty">Sem dados</div>';
+  var SZ=sz||145,cx=SZ/2,cy=SZ/2,r=SZ*.38,ri=SZ*.22;
+  var total=data.reduce(function(a,b){return a+b.value;},0);
+  if(!total)return'<div class="empty">Sem dados</div>';
+  var out='',angle=-Math.PI/2;
+  data.forEach(function(d){
+    var sl=2*Math.PI*d.value/total;
+    var x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle);
+    var x2=cx+r*Math.cos(angle+sl),y2=cy+r*Math.sin(angle+sl);
+    var xi1=cx+ri*Math.cos(angle),yi1=cy+ri*Math.sin(angle);
+    var xi2=cx+ri*Math.cos(angle+sl),yi2=cy+ri*Math.sin(angle+sl);
+    var lg=sl>Math.PI?1:0;
+    out+='<path d="M'+xi1+','+yi1+' L'+x1+','+y1+' A'+r+','+r+' 0 '+lg+' 1 '+x2+','+y2+' L'+xi2+','+yi2+' A'+ri+','+ri+' 0 '+lg+' 0 '+xi1+','+yi1+'" fill="'+d.color+'"/>';
+    angle+=sl;
+  });
+  return'<svg viewBox="0 0 '+SZ+' '+SZ+'" style="width:'+SZ+'px;height:'+SZ+'px">'+out+'</svg>';
+}
+
+// ─── TX ROW ───────────────────────────────────────────────────────────────────
+function txRow(t,cm,showDel){
+  var c=cm[t.cat]||{icon:'💳',name:'Sem categoria',color:'#e5e7eb'};
+  var person=t.person||'Família';
+  var pClass=PERSON_COLORS[person]||'person-familia';
+  var sign=t.type==='income'?'+':'-';
+  var del=showDel?'<button class="icon-btn" id="del-tx-'+t.id+'" style="flex-shrink:0">×</button>':'';
+  return '<div class="tx-item" id="trow-'+t.id+'" style="cursor:pointer">'+
+    '<div class="tx-icon" style="background:'+c.color+'33">'+c.icon+'</div>'+
+    '<div class="tx-info">'+
+      '<div class="tx-desc">'+(t.desc?esc(t.desc):'<span style="color:var(--muted);font-style:italic">Sem descrição</span>')+'</div>'+
+      '<div class="tx-meta">'+
+        '<span class="person-badge '+pClass+'">'+esc(person)+'</span>'+
+        '<span style="color:var(--muted)">'+esc(c.name)+'</span>'+
+        (t.notes?'<span style="color:var(--muted)">· '+esc(t.notes)+'</span>':'')+
+      '</div>'+
+    '</div>'+
+    '<div class="tx-right">'+
+      '<div class="tx-amount '+t.type+'">'+sign+fmtBRL(t.amount)+'</div>'+
+      '<div class="tx-date">'+dateLabel(t.date)+'</div>'+
+    '</div>'+del+
+  '</div>';
+}
+
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  var txs=getMonthTx(),cm=buildCatMap();
+  var inc=sumType(txs,'income'),exp=sumType(txs,'expense'),bal=inc-exp;
+  var pct=inc>0?Math.min(100,Math.round(exp/inc*100)):0;
+  var pColor=pct>90?'#dc2626':pct>70?'#d97706':'#059669';
+  var totInv=getInv().reduce(function(a,b){return a+b.totalValue;},0);
+
+
+
+  // 6-month bar
+  var bd=[];
+  for(var i=5;i>=0;i--){
+    var m=S.month-i,y=S.year;if(m<0){m+=12;y--;}
+    var t2=getTx().filter(function(tx){var d=new Date(tx.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===m;});
+    bd.push({label:MS[m],a:sumType(t2,'income'),b:sumType(t2,'expense')});
+  }
+
+  // Per-person summary
+  var personData={};
+  PERSONS.forEach(function(p){personData[p]={inc:0,exp:0};});
+  txs.forEach(function(t){
+    var p=t.person||'Família';
+    if(!personData[p])personData[p]={inc:0,exp:0};
+    if(t.type==='income')personData[p].inc+=t.amount;
+    else personData[p].exp+=t.amount;
+  });
+  var personColors2={'Pessoa 1':'#2563eb','Pessoa 2':'#db2777','Pessoa 3':'#0d9488','Família':'#374151'};
+
+  // Carry-over per person = balance from months BEFORE current month
+  var prevTxAll=getTx().filter(function(t){
+    var d=new Date(t.date+'T00:00:00');
+    return (d.getFullYear()<S.year)||(d.getFullYear()===S.year&&d.getMonth()<S.month);
+  });
+  var personCarry={};
+  prevTxAll.forEach(function(t){
+    var p=t.person||'Família';
+    if(!personCarry[p])personCarry[p]=0;
+    personCarry[p]+=(t.type==='income'?1:-1)*t.amount;
+  });
+
+  var personCards='';
+  PERSONS.forEach(function(p){
+    var d=personData[p];
+    if(!d||(!d.inc&&!d.exp))return;
+    var bal2=d.inc-d.exp;           // this month only
+    var carry=personCarry[p]||0;    // credit/debit from previous months
+    var saldoReal=carry+bal2;        // net after carry-over
+    var pClass2=PERSON_COLORS[p]||'person-familia';
+    var hasCarry=Math.abs(carry)>0.01;
+
+    personCards+='<div class="person-card">'+
+      '<div class="person-card-name"><span class="person-badge '+pClass2+'">'+esc(p)+'</span></div>'+
+      (d.inc?'<div class="person-card-inc">+ '+fmtBRL(d.inc)+'</div>':'')+
+      (d.exp?'<div class="person-card-exp">- '+fmtBRL(d.exp)+'</div>':'')+
+      '<div class="person-card-bal" style="color:'+(bal2>=0?'var(--green)':'var(--red)')+'">'+
+        (bal2>=0?'▲':'▼')+fmtBRL(bal2)+(hasCarry?' <span style="font-size:10px;opacity:.6">mês</span>':'')+
+      '</div>'+
+      (hasCarry?
+        '<div style="font-size:11px;font-weight:600;margin-top:2px;color:var(--green)">'+
+          '+ '+fmtBRL(carry)+' <span style="opacity:.7;font-weight:400">crédito anterior</span>'+
+        '</div>'+
+        '<div style="font-size:12px;font-weight:700;margin-top:3px;padding-top:3px;border-top:1px solid var(--border);color:'+(saldoReal>=0?'var(--green)':'var(--red)')+'">'+
+          (saldoReal>=0?'▲':'▼')+fmtBRL(Math.abs(saldoReal))+' <span style="opacity:.7;font-size:10px">saldo real</span>'+
+        '</div>'
+      :'')+
+    '</div>';
+  });
+
+  // Cat breakdown
+  var ce={};
+  txs.filter(function(t){return t.type==='expense';}).forEach(function(t){
+    var c=cm[t.cat]||{name:'Outros',color:'#6b7280',icon:'📦'};
+    if(!ce[t.cat])ce[t.cat]={name:c.name,color:c.color,icon:c.icon,value:0};
+    ce[t.cat].value+=t.amount;
+  });
+  var top=Object.values(ce).sort(function(a,b){return b.value-a.value;}).slice(0,6);
+
+  var recent=txs.slice().sort(function(a,b){return new Date(b.date)-new Date(a.date);}).slice(0,7);
+
+  var alertas=getAlertas();
+  var alertH='';
+  if(bal<0) alertH+='<div class="alert alert-danger">⚠️ Despesas superaram receitas em '+fmtBRL(Math.abs(bal))+' este mês.</div>';
+  else if(alertas.ativo&&inc>0&&Math.round(exp/inc*100)>=(alertas.expPct||80)) alertH+='<div class="alert alert-warn">⚠️ Atenção: despesas chegaram a '+Math.round(exp/inc*100)+'% da receita (limite configurado: '+alertas.expPct+'%).</div>';
+  else alertH='<div class="alert alert-success">✅ Mês saudável! Saldo de '+fmtBRL(bal)+'.</div>';
+
+  // Cartões mini-widget
+  var cards2=getCards();
+  var cardWidgetHTML='';
+  if(cards2.length>0){
+    var cItems='';
+    cards2.forEach(function(card){
+      var bank=getBankById(card.bank);
+      var used=cardUsed(card.id);
+      var pct=card.limit>0?Math.min(100,Math.round(used/card.limit*100)):0;
+      var cor=pct>=90?'var(--red)':pct>=70?'var(--amber)':'var(--blue)';
+      cItems+='<div style="margin-bottom:8px">'+
+        '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">'+
+          '<span>'+bank.icon+' '+esc(card.name||bank.name)+'</span>'+
+          '<span style="font-weight:600;color:'+cor+'">'+fmtBRL(used)+(card.limit?' / '+fmtBRL(card.limit):'')+'</span>'+
+        '</div>'+
+        (card.limit>0?'<div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%;background:'+cor+'"></div></div>':'')+
+      '</div>';
+    });
+    cardWidgetHTML='<div class="sc" style="margin-bottom:14px"><div class="sc-header"><span class="sc-title">💳 Cartões este mês</span><button class="btn btn-outline btn-sm" id="dash-goto-cards">Ver todos</button></div>'+cItems+'</div>';
+  }
+
+  // Metas mini-widget
+  var metas=getMetas();
+  var metaWidgetHTML='';
+  if(metas.length>0){
+    var mItems='';
+    metas.forEach(function(m){
+      var p;
+      if(m.tipo==='economia') p={atual:Math.max(0,bal),target:m.valor};
+      else if(m.tipo==='meta_receita') p={atual:inc,target:m.valor};
+      else { var spent=txs.filter(function(t){return t.type==='expense'&&(!m.cat||t.cat===m.cat);}).reduce(function(a,b){return a+b.amount;},0); p={atual:spent,target:m.valor,inv:true}; }
+      var pct=p.target>0?Math.min(100,Math.round(p.atual/p.target*100)):0;
+      var ok=p.inv?(p.atual<=p.target):(p.atual>=p.target);
+      mItems+='<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>'+esc(m.nome)+'</span><span style="font-weight:600;color:'+(ok?'var(--green)':'var(--amber)')+'">'+pct+'%</span></div><div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%;background:'+(ok?'var(--green)':'var(--amber)')+'"></div></div></div>';
+    });
+    metaWidgetHTML='<div class="sc" style="margin-bottom:14px"><div class="sc-header"><span class="sc-title">🎯 Metas do mês</span><button class="btn btn-outline btn-sm" id="dash-goto-metas">Ver todas</button></div>'+mItems+'</div>';
+  }
+
+  var legend='<div style="display:flex;gap:10px;font-size:11px;color:var(--muted);flex-wrap:wrap">'+
+    '<span style="display:flex;align-items:center;gap:3px"><span style="width:8px;height:8px;border-radius:2px;background:#059669;display:inline-block"></span>Rec.</span>'+
+    '<span style="display:flex;align-items:center;gap:3px"><span style="width:8px;height:8px;border-radius:2px;background:#dc2626;display:inline-block"></span>Desp.</span>'+
+  '</div>';
+
+  var catPie='';
+  if(top.length){
+    var leg='';
+    top.forEach(function(c){leg+='<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;align-items:center"><span style="display:flex;align-items:center;gap:4px"><span class="color-dot" style="background:'+c.color+'"></span><span style="color:var(--muted)">'+esc(c.name)+'</span></span><span style="font-weight:600">'+fmtBRL(c.value)+'</span></div>';});
+    catPie='<div style="display:flex;align-items:center;gap:12px">'+pieSVG(top,120)+'<div style="flex:1">'+leg+'</div></div>';
+  }else{catPie='<div class="empty">Sem despesas este mês</div>';}
+
+  var recHTML='';
+  if(recent.length){recent.forEach(function(t){recHTML+=txRow(t,cm,true);});}
+  else recHTML='<div class="empty">Sem lançamentos este mês</div>';
+
+  return metaWidgetHTML+'<div class="cards-grid">'+
+    '<div class="kcard"><div class="kcard-label">📥 Receitas do mês</div><div class="kcard-value green">'+fmtBRL(inc)+'</div><div class="kcard-sub">'+txs.filter(function(t){return t.type==='income';}).length+' lançamentos</div></div>'+
+    '<div class="kcard"><div class="kcard-label">📤 Despesas do mês</div><div class="kcard-value red">'+fmtBRL(exp)+'</div><div class="kcard-sub">'+txs.filter(function(t){return t.type==='expense';}).length+' lançamentos</div></div>'+
+    '<div class="kcard"><div class="kcard-label">⚖️ Saldo do mês</div><div class="kcard-value '+(bal>=0?'green':'red')+'">'+(bal>=0?'+':'-')+fmtBRL(bal)+'</div><div class="kcard-sub"><div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%;background:'+pColor+'"></div></div>'+pct+'% da receita</div></div>'+
+    '<div class="kcard"><div class="kcard-label">💹 Investimentos</div><div class="kcard-value blue">'+fmtBRL(totInv)+'</div><div class="kcard-sub">'+getInv().length+' ativos</div></div>'+
+  '</div>'+
+  alertH+
+  '<div class="sc"><div class="sc-header"><span class="sc-title">👥 Resumo por pessoa — '+MS[S.month]+'/'+S.year+'</span></div><div class="person-cards">'+personCards+'</div></div>'+
+  '<div class="grid2">'+
+    '<div class="sc"><div class="sc-header"><span class="sc-title">Evolução 6 meses</span>'+legend+'</div>'+barSVG(bd,180)+'</div>'+
+    '<div class="sc"><div class="sc-header"><span class="sc-title">Despesas por categoria</span></div>'+catPie+'</div>'+
+  '</div>'+
+  '<div class="sc"><div class="sc-header"><span class="sc-title">Lançamentos recentes</span></div>'+(recHTML||'<div class="empty">Sem lançamentos</div>')+'</div>';
+}
+
+// ─── TRANSACTIONS ─────────────────────────────────────────────────────────────
+function renderTransactions(){
+  var cm=buildCatMap();
+  var txs=getMonthTx();
+  if(S.filter==='income') txs=txs.filter(function(t){return t.type==='income';});
+  if(S.filter==='expense')txs=txs.filter(function(t){return t.type==='expense';});
+  if(S.personFilter!=='all')txs=txs.filter(function(t){return (t.person||'Família')===S.personFilter;});
+  if(S.search){var s=S.search.toLowerCase();txs=txs.filter(function(t){return t.desc.toLowerCase().indexOf(s)>=0;});}
+  txs.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
+  var inc=sumType(txs,'income'),exp=sumType(txs,'expense');
+
+  var statsH='';
+  if(txs.length||S.personFilter!=='all'){
+    var monthBal=inc-exp;
+    var carryLine='';
+    var saldoLabel='Saldo:';
+
+    if(S.personFilter!=='all'){
+      // Carry-over = balance from months BEFORE current month only
+      var prevTxPerson=getTx().filter(function(t){
+        var d=new Date(t.date+'T00:00:00');
+        var before=(d.getFullYear()<S.year)||(d.getFullYear()===S.year&&d.getMonth()<S.month);
+        return before&&(t.person||'Família')===S.personFilter;
+      });
+      var carryOver=sumType(prevTxPerson,'income')-sumType(prevTxPerson,'expense');
+      var saldoReal=carryOver+monthBal;
+
+      if(Math.abs(carryOver)>0.01){
+        carryLine=
+          '<span style="color:var(--green);border-left:2px solid var(--border);padding-left:12px">'+
+            'Crédito anterior: +'+fmtBRL(carryOver)+
+          '</span>'+
+          '<span style="color:'+(saldoReal>=0?'var(--green)':'var(--red)')+';font-weight:700">'+
+            'Saldo real: '+(saldoReal>=0?'+':'')+fmtBRL(saldoReal)+
+          '</span>';
+        saldoLabel='Saldo mês:';
+      }
+    }
+
+    statsH='<div style="display:flex;gap:12px;margin-bottom:12px;font-size:13px;font-weight:600;flex-wrap:wrap;align-items:center">'+
+      '<span class="green">Rec: '+fmtBRL(inc)+'</span>'+
+      '<span class="red">Desp: '+fmtBRL(exp)+'</span>'+
+      '<span style="color:'+(monthBal>=0?'var(--green)':'var(--red)')+'">'+saldoLabel+' '+(monthBal>=0?'+':'')+fmtBRL(monthBal)+'</span>'+
+      carryLine+
+    '</div>';
+  }
+
+  var txHTML='';
+  if(txs.length){txs.forEach(function(t){txHTML+=txRow(t,cm,true);});}
+  else txHTML='<div class="empty">Nenhum lançamento encontrado</div>';
+
+  // Show ALL non-empty configured persons
+  var activePeople=PERSONS.filter(function(p){return p&&p.length>0;});
+  var personChips='';
+  if(activePeople.length>0){
+    var showAll=S.personFilter==='all';
+    personChips='<button class="filter-chip'+(showAll?' active':'')+'" id="pf-all">👥 Todos</button>';
+    activePeople.forEach(function(p){
+      var isActive=S.personFilter===p;
+      personChips+='<button class="filter-chip'+(isActive?' active':'')+'" id="pf-'+p+'">'+esc(p)+'</button>';
+    });
+  }
+
+  return '<div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">'+
+    '<input class="search-input" placeholder="🔍 Buscar lançamento..." id="tx-search" value="'+esc(S.search)+'" style="flex:1"/>'+
+    '<button class="btn btn-outline btn-sm" id="btn-open-csv" title="Importar planilha CSV" style="white-space:nowrap">📥 Importar CSV</button>'+
+  '</div>'+
+  '<div class="filters">'+
+    '<button class="filter-chip'+(S.filter==='all'?' active':'')+'" id="fc-all">Todos</button>'+
+    '<button class="filter-chip'+(S.filter==='income'?' active':'')+'" id="fc-income">📥 Receitas</button>'+
+    '<button class="filter-chip'+(S.filter==='expense'?' active':'')+'" id="fc-expense">📤 Despesas</button>'+
+  '</div>'+
+  (personChips?'<div class="filters" style="margin-top:-4px">'+personChips+'</div>':'')+
+  statsH+
+  '<div class="sc" style="padding:8px 10px">'+txHTML+'</div>';
+}
+
+// ─── REPORTS ─────────────────────────────────────────────────────────────────
+function renderReports(){
+  var cm=buildCatMap();
+
+  // Person filter
+  var activePeople=['all'].concat(PERSONS.filter(function(p){return p;}));
+  var personChipsHTML='<div class="filters" style="margin-bottom:12px">';
+  activePeople.forEach(function(p){
+    var isAll=p==='all';
+    var active=S.repPerson===p;
+    var label=isAll?'👥 Todos':esc(p);
+    personChipsHTML+='<button class="filter-chip'+(active?' active':'')+'" id="rp-person-'+( isAll?'all':PERSONS.indexOf(p))+'">'+label+'</button>';
+  });
+  personChipsHTML+='</div>';
+
+  // Filter transactions by selected person
+  function filterByPerson(txArr){
+    if(S.repPerson==='all') return txArr;
+    return txArr.filter(function(t){return (t.person||'Família')===S.repPerson;});
+  }
+
+  var monthly=[];
+  for(var i=11;i>=0;i--){
+    var m=S.month-i,y=S.year;if(m<0){m+=12;y--;}
+    var t2=filterByPerson(getTx().filter(function(tx){var d=new Date(tx.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===m;}));
+    monthly.push({label:MS[m]+'/'+String(y).slice(2),m:m,y:y,a:sumType(t2,'income'),b:sumType(t2,'expense'),bal:sumType(t2,'income')-sumType(t2,'expense')});
+  }
+  var txs=filterByPerson(getMonthTx());
+  var ce={};
+  txs.filter(function(t){return t.type==='expense';}).forEach(function(t){
+    var c=cm[t.cat]||{name:'Outros',color:'#6b7280'};
+    if(!ce[t.cat])ce[t.cat]={name:c.name,color:c.color,value:0,count:0};
+    ce[t.cat].value+=t.amount;ce[t.cat].count++;
+  });
+  var catData=Object.values(ce).sort(function(a,b){return b.value-a.value;});
+  var te=catData.reduce(function(a,b){return a+b.value;},0);
+
+  var tabs=personChipsHTML+'<div class="tab-bar">'+
+    '<button class="tab-btn'+(S.repTab==='monthly'?' active':'')+'" id="rep-monthly">Mensal</button>'+
+    '<button class="tab-btn'+(S.repTab==='categories'?' active':'')+'" id="rep-cats">Por Categoria</button>'+
+    '<button class="tab-btn'+(S.repTab==='evolution'?' active':'')+'" id="rep-evo">Evolução</button>'+
+    '<button class="tab-btn'+(S.repTab==='anual'?' active':'')+'" id="rep-anual">📅 Resumo Anual</button>'+
+    '<button class="tab-btn'+(S.repTab==='cards'?' active':'')+'" id="rep-cards">💳 Cartões</button>'+
+  '</div>';
+
+  if(S.repTab==='monthly'){
+    var legend='<div style="display:flex;gap:8px;font-size:11px;color:var(--muted)">'+
+      '<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#059669;margin-right:3px"></span>Rec.</span>'+
+      '<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#dc2626;margin-right:3px"></span>Desp.</span>'+
+    '</div>';
+    var rows='';
+    monthly.slice().reverse().forEach(function(d){
+      if(!d.a&&!d.b)return;
+      rows+='<div style="display:grid;grid-template-columns:70px 1fr 1fr 1fr;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px">'+
+        '<span style="font-weight:500">'+d.label+'</span>'+
+        '<span style="text-align:right;color:var(--green)">'+fmtBRL(d.a)+'</span>'+
+        '<span style="text-align:right;color:var(--red)">'+fmtBRL(d.b)+'</span>'+
+        '<span style="text-align:right;color:'+(d.bal>=0?'var(--green)':'var(--red)')+';font-weight:600">'+(d.bal>=0?'+':'')+fmtBRL(d.bal)+'</span>'+
+      '</div>';
+    });
+    if(!rows)rows='<div class="empty">Sem dados ainda</div>';
+    return tabs+
+      '<div class="sc"><div class="sc-header"><span class="sc-title">Receita vs Despesa — 12 meses</span>'+legend+'</div>'+barSVG(monthly,200)+'</div>'+
+      '<div class="sc"><div class="sc-header"><span class="sc-title">Resumo por mês</span></div>'+
+        '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><div style="display:grid;grid-template-columns:70px 1fr 1fr 1fr;font-size:11px;color:var(--muted);font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--border);min-width:280px"><span>Mês</span><span style="text-align:right">Rec.</span><span style="text-align:right">Desp.</span><span style="text-align:right">Saldo</span></div>'+
+        rows+'</div>';
+  }
+
+  if(S.repTab==='categories'){
+    var catC='';
+    if(catData.length){
+      var cl='';
+      catData.forEach(function(c){
+        var pct=te>0?Math.round(c.value/te*100):0;
+        cl+='<div style="margin-bottom:9px">'+
+          '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">'+
+            '<span style="display:flex;align-items:center;gap:5px"><span class="color-dot" style="background:'+c.color+'"></span>'+esc(c.name)+' <span style="font-size:11px;color:var(--muted)">'+c.count+'x</span></span>'+
+            '<span style="font-weight:600">'+fmtBRL(c.value)+' <span style="font-weight:400;font-size:11px;color:var(--muted)">('+pct+'%)</span></span>'+
+          '</div>'+
+          '<div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%;background:'+c.color+'"></div></div>'+
+        '</div>';
+      });
+      catC='<div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">'+pieSVG(catData,140)+'<div style="flex:1">'+cl+'</div></div>'+
+        '<div class="summary-total"><span>Total despesas</span><span class="red">'+fmtBRL(te)+'</span></div>';
+    }else catC='<div class="empty">Sem despesas este mês</div>';
+    return tabs+'<div class="sc"><div class="sc-header"><span class="sc-title">Despesas por categoria — '+MS[S.month]+'/'+S.year+'</span></div>'+catC+'</div>';
+  }
+
+  if(S.repTab==='anual'){
+    var yearTxs=filterByPerson(getTx().filter(function(t){var d=new Date(t.date+'T00:00:00');return d.getFullYear()===S.year;}));
+    var yrInc=sumType(yearTxs,'income'),yrExp=sumType(yearTxs,'expense');
+    var rows='',totalInc=0,totalExp=0,acum=0;
+    var barD=[];
+    for(var i=0;i<12;i++){
+      var mTx=yearTxs.filter(function(t){var d=new Date(t.date+'T00:00:00');return d.getMonth()===i;});
+      var mi=sumType(mTx,'income'),me=sumType(mTx,'expense'),mb=mi-me;
+      totalInc+=mi;totalExp+=me;acum+=mb;
+      barD.push({label:MS[i],a:mi,b:me});
+      var isFuture=new Date(S.year,i,1)>new Date();
+      rows+='<div style="display:grid;grid-template-columns:60px 1fr 1fr 1fr 1fr;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:center'+(isFuture?';opacity:.4':'')+'">'+'<span style="font-weight:500;color:var(--muted)">'+MS[i]+'</span>'+(mi?'<span style="color:var(--green);text-align:right">'+fmtBRL(mi)+'</span>':'<span style="color:var(--muted);text-align:right">—</span>')+(me?'<span style="color:var(--red);text-align:right">'+fmtBRL(me)+'</span>':'<span style="color:var(--muted);text-align:right">—</span>')+'<span style="text-align:right;font-weight:600;color:'+(mb>=0?'var(--green)':'var(--red)')+'">'+(!mi&&!me?'—':(mb>=0?'+':'')+fmtBRL(mb))+'</span>'+'<span style="text-align:right;font-size:11px;color:'+(acum>=0?'var(--blue)':'var(--red)')+'">'+(!mi&&!me?'—':fmtBRL(acum))+'</span>'+'</div>';
+    }
+    return tabs+
+      '<div class="sc"><div class="sc-header"><span class="sc-title">Visão geral '+S.year+'</span></div>'+
+        '<div class="cards-grid" style="margin-bottom:16px">'+
+          '<div class="kcard"><div class="kcard-label">📥 Receita anual</div><div class="kcard-value green">'+fmtBRL(yrInc)+'</div></div>'+
+          '<div class="kcard"><div class="kcard-label">📤 Despesa anual</div><div class="kcard-value red">'+fmtBRL(yrExp)+'</div></div>'+
+          '<div class="kcard"><div class="kcard-label">⚖️ Saldo do ano</div><div class="kcard-value '+(yrInc-yrExp>=0?'green':'red')+'">'+(yrInc-yrExp>=0?'+':'-')+fmtBRL(yrInc-yrExp)+'</div></div>'+
+          '<div class="kcard"><div class="kcard-label">📊 Meses positivos</div><div class="kcard-value blue">'+[...Array(12)].filter(function(_,i){var mx=yearTxs.filter(function(t){var d=new Date(t.date+'T00:00:00');return d.getMonth()===i;});return sumType(mx,'income')>sumType(mx,'expense');}).length+'/12</div></div>'+
+        '</div>'+
+        barSVG(barD,200)+
+      '</div>'+
+      '<div class="sc"><div class="sc-header"><span class="sc-title">Detalhamento mensal '+S.year+'</span></div>'+
+        '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><div style="display:grid;grid-template-columns:60px 1fr 1fr 1fr 1fr;font-size:11px;color:var(--muted);font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--border);min-width:320px">'+
+          '<span>Mês</span><span style="text-align:right">Receita</span><span style="text-align:right">Despesa</span><span style="text-align:right">Saldo</span><span style="text-align:right">Acumulado</span>'+
+        '</div>'+rows+
+        '<div style="display:grid;grid-template-columns:60px 1fr 1fr 1fr 1fr;padding:10px 0;font-size:13px;font-weight:700;border-top:2px solid var(--border);margin-top:2px">'+
+          '<span>Total</span><span style="text-align:right;color:var(--green)">'+fmtBRL(totalInc)+'</span><span style="text-align:right;color:var(--red)">'+fmtBRL(totalExp)+'</span><span style="text-align:right;color:'+(totalInc-totalExp>=0?'var(--green)':'var(--red)')+'">'+fmtBRL(totalInc-totalExp)+'</span><span></span>'+
+        '</div>'+
+      '</div>';
+  }
+
+  if(S.repTab==='cards'){
+    var cards3=getCards();
+    var cm3=buildCatMap();
+    var allTx=getTx().filter(function(t){var d=new Date(t.date+'T00:00:00');return d.getFullYear()===S.year;});
+    if(!cards3.length) return tabs+'<div class="empty" style="padding:40px">Nenhum cartão cadastrado. Vá em <strong>Cartões</strong> para adicionar.</div>';
+    var cardsHTML='';
+    cards3.forEach(function(card){
+      var bank=getBankById(card.bank);
+      var cardTx=allTx.filter(function(t){return t.cardId===card.id&&t.type==='expense';});
+      var monthlyData=[];
+      for(var i=0;i<12;i++){
+        var mTx=cardTx.filter(function(t){var d=new Date(t.date+'T00:00:00');return d.getMonth()===i;});
+        monthlyData.push({m:i,total:mTx.reduce(function(a,b){return a+b.amount;},0),count:mTx.length});
+      }
+      var yearTotal=cardTx.reduce(function(a,b){return a+b.amount;},0);
+      var curMonthUsed=cardUsed(card.id);
+      var pct=card.limit>0?Math.min(100,Math.round(curMonthUsed/card.limit*100)):0;
+      var pColor=pct>=90?'var(--red)':pct>=70?'var(--amber)':'var(--green)';
+      var txRows='';
+      var recent=cardTx.slice().sort(function(a,b){return new Date(b.date)-new Date(a.date);}).slice(0,5);
+      recent.forEach(function(t){
+        var cat=cm3[t.cat]||{icon:'💳',name:'Sem categoria'};
+        txRows+='<div class="report-row"><span>'+cat.icon+' '+esc(t.desc||'Sem descrição')+'</span><span style="color:var(--red);font-weight:600">-'+fmtBRL(t.amount)+'</span></div>';
+      });
+      cardsHTML+='<div class="sc">'+
+        '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">'+
+          '<div style="width:10px;height:40px;border-radius:4px;background:'+bank.cls.replace('bk-','')+'"></div>'+
+          '<div>'+
+            '<div style="font-weight:700;font-size:15px">'+esc(card.name||bank.name)+'</div>'+
+            '<div style="font-size:12px;color:var(--muted)">'+esc(bank.name)+(card.lastDigits?' · •••• '+esc(card.lastDigits):'')+'</div>'+
+          '</div>'+
+          '<div style="margin-left:auto;text-align:right">'+
+            '<div style="font-weight:700;color:var(--red)">'+fmtBRL(yearTotal)+'</div>'+
+            '<div style="font-size:11px;color:var(--muted)">total '+S.year+'</div>'+
+          '</div>'+
+        '</div>'+
+        (card.limit>0?'<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">'+MF[S.month]+' — '+fmtBRL(curMonthUsed)+' de '+fmtBRL(card.limit)+'</span><span style="color:'+pColor+';font-weight:600">'+pct+'%</span></div><div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:'+pct+'%;background:'+pColor+'"></div></div></div>':'')+
+        '<div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px">Últimos lançamentos</div>'+
+        (txRows||'<div style="font-size:13px;color:var(--muted);padding:8px 0">Sem lançamentos neste período</div>')+
+      '</div>';
+    });
+    return tabs+cardsHTML;
+  }
+
+  if(S.repTab==='evolution'){
+    var vals=monthly.map(function(d){return d.bal;});
+    var maxV=Math.max.apply(null,vals.concat([1]));
+    var minV=Math.min.apply(null,vals.concat([0]));
+    var range=maxV-minV||1;
+    var W=500,H=200,pl=50,pr=10,pt=20,pb=28;
+    var cW=W-pl-pr,cH=H-pt-pb;
+    var pts=monthly.map(function(d,i){
+      var x=pl+Math.round(i*cW/Math.max(monthly.length-1,1));
+      var y=pt+Math.round(cH*(1-(d.bal-minV)/range));
+      return x+','+y;
+    }).join(' ');
+    var zy=pt+Math.round(cH*(1-(0-minV)/range));
+    var yl='';
+    for(var i=0;i<=4;i++){
+      var v=minV+Math.round((maxV-minV)/4*i);
+      var y2=pt+Math.round(cH*(1-(v-minV)/range));
+      yl+='<text x="'+(pl-5)+'" y="'+(y2+4)+'" text-anchor="end" font-size="10" fill="#9ca3af">'+(v>=0?'+':'')+fmtK(v)+'</text>';
+      yl+='<line x1="'+pl+'" y1="'+y2+'" x2="'+(W-pr)+'" y2="'+y2+'" stroke="#f0f0f0"/>';
+    }
+    var xl='';
+    monthly.forEach(function(d,i){
+      if(i%2!==0)return;
+      var x=pl+Math.round(i*cW/Math.max(monthly.length-1,1));
+      xl+='<text x="'+x+'" y="'+(H-pb+14)+'" text-anchor="middle" font-size="10" fill="#9ca3af">'+d.label+'</text>';
+    });
+    var ptArr=pts.split(' ');
+    var dots='';
+    monthly.forEach(function(d,i){
+      var xy=(ptArr[i]||'0,0').split(',');
+      dots+='<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="4" fill="'+(d.bal>=0?'#059669':'#dc2626')+'" stroke="white" stroke-width="1.5"/>';
+    });
+    var svgL='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:'+H+'px">'+yl+'<line x1="'+pl+'" y1="'+zy+'" x2="'+(W-pr)+'" y2="'+zy+'" stroke="#e5e7eb" stroke-dasharray="4,4"/><polyline points="'+pts+'" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round"/>'+dots+xl+'</svg>';
+    return tabs+'<div class="sc"><div class="sc-header"><span class="sc-title">Saldo mensal — 12 meses</span></div>'+svgL+'</div>';
+  }
+  return tabs;
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+function renderSettings(){
+  var isDark=getTheme()==='dark';
+  var persons=getPersons();
+  var appTitle=getAppTitle();
+  var personColors=['#2563eb','#db2777','#0d9488','#374151','#d97706'];
+  var personLabels=['Pessoa 1 (titular)','Pessoa 2 (cônjuge)','Pessoa 3 (outro)','Grupo / Família','Pessoa 5 (extra)'];
+
+  var spRows='';
+  for(var i=0;i<5;i++){
+    spRows+='<div class="sp-row">'+
+      '<div class="sp-num" style="background:'+personColors[i]+'">'+esc(String(i+1))+'</div>'+
+      '<input class="sp-inp" id="sp-'+i+'" placeholder="'+esc(personLabels[i])+'" value="'+esc(persons[i]||'')+'"/>'+
+    '</div>';
+  }
+
+  return '<div style="max-width:min(640px,100%)">'+
+
+    // ── APARÊNCIA ──────────────────────────────────────────────────────
+    '<div class="settings-section">'+
+      '<div class="settings-label">🎨 Aparência</div>'+
+      '<div class="settings-row">'+
+        '<div class="settings-row-left">'+
+          '<div class="settings-row-title">Modo escuro</div>'+
+          '<div class="settings-row-sub">Alterna entre tema claro e escuro</div>'+
+        '</div>'+
+        '<div class="settings-action">'+
+          '<span style="font-size:13px;color:var(--muted)" id="theme-lbl">'+(isDark?'Escuro':'Claro')+'</span>'+
+          '<label class="toggle-wrap">'+
+            '<div class="toggle">'+
+              '<input type="checkbox" id="toggle-dark"'+(isDark?' checked':'')+'>'+
+              '<span class="toggle-slider"></span>'+
+            '</div>'+
+          '</label>'+
+          '<span style="font-size:18px">'+(isDark?'🌙':'☀️')+'</span>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+
+    // ── IDENTIDADE ────────────────────────────────────────────────────
+    '<div class="settings-section">'+
+      '<div class="settings-label">📝 Identidade</div>'+
+      '<div class="settings-row">'+
+        '<div class="settings-row-left">'+
+          '<div class="settings-row-title">Nome da planilha</div>'+
+          '<div class="settings-row-sub">Aparece na sidebar e na aba do navegador</div>'+
+        '</div>'+
+        '<div class="settings-action" style="gap:8px">'+
+          '<input id="inp-app-title" style="border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--text);background:var(--card);outline:none;font-family:inherit;width:180px" value="'+esc(appTitle)+'"/>'+
+          '<button class="btn btn-primary btn-sm" id="btn-save-title">Salvar</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+
+    // ── PESSOAS ───────────────────────────────────────────────────────
+    '<div class="settings-section">'+
+      '<div class="settings-label">👥 Pessoas e família</div>'+
+      '<div class="sc" style="margin-bottom:0;padding:16px">'+
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:12px">'+
+          'Esses nomes aparecem nos lançamentos, filtros e relatórios. O 4º campo é o grupo/família.'+
+        '</p>'+
+        '<div class="sp-grid">'+spRows+'</div>'+
+        '<button class="btn btn-primary" style="width:100%;margin-top:14px" id="btn-save-persons">💾 Salvar pessoas</button>'+
+      '</div>'+
+    '</div>'+
+
+
+    // ── CONTA ────────────────────────────────────────────────────────────
+    '<div class="settings-section">'+
+      '<div class="settings-label">👤 Minha conta</div>'+
+      '<div class="sc" style="margin-bottom:0;padding:12px 16px">'+
+        '<div class="settings-row">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title">E-mail</div>'+
+            '<div class="settings-row-sub">'+esc(_currentUser?_currentUser.email:'')+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="settings-row">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title">Nome</div>'+
+            '<div class="settings-row-sub">'+esc(_currentUser&&_currentUser.user_metadata?(_currentUser.user_metadata.name||'Não definido'):'')+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="settings-row" style="border-bottom:none">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title" style="color:var(--red)">Sair da conta</div>'+
+            '<div class="settings-row-sub">Encerra a sessão atual</div>'+
+          '</div>'+
+          '<button class="btn btn-sm" style="background:var(--red);color:#fff;border:none;cursor:pointer" id="btn-logout-settings">🚪 Sair</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+
+        // ── DADOS ─────────────────────────────────────────────────────────
+    '<div class="settings-section">'+
+      '<div class="settings-label">💾 Gerenciamento de dados</div>'+
+      '<div class="sc" style="margin-bottom:0;padding:12px 16px">'+
+
+        '<div class="settings-row">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title">⬇️ Exportar dados</div>'+
+            '<div class="settings-row-sub">Baixa um arquivo .json com todos os seus dados</div>'+
+          '</div>'+
+          '<button class="btn btn-outline btn-sm" id="btn-export-cfg">Exportar</button>'+
+        '</div>'+
+
+        '<div class="settings-row">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title">⬆️ Importar dados</div>'+
+            '<div class="settings-row-sub">Restaura dados de um backup .json</div>'+
+          '</div>'+
+          '<label class="btn btn-outline btn-sm" style="cursor:pointer">'+
+            'Importar'+
+            '<input type="file" id="cfg-import-file" accept=".json" style="display:none"/>'+
+          '</label>'+
+        '</div>'+
+
+        '<div class="settings-row" style="border-bottom:none">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title" style="color:var(--red)">🗑️ Limpar todos os dados</div>'+
+            '<div class="settings-row-sub">Remove todos os lançamentos, categorias e investimentos</div>'+
+          '</div>'+
+          '<button class="btn btn-sm" style="background:var(--red);color:#fff;border:none" id="btn-reset-all">Limpar</button>'+
+        '</div>'+
+
+      '</div>'+
+    '</div>'+
+
+
+    // ── ALERTAS ──────────────────────────────────────────────────────────────
+    '<div class="settings-section">'+
+      '<div class="settings-label">🔔 Alertas automáticos</div>'+
+      '<div class="sc" style="margin-bottom:0;padding:12px 16px">'+
+        '<div class="settings-row">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title">Alertas ativos</div>'+
+            '<div class="settings-row-sub">Mostra avisos no Dashboard quando limite é atingido</div>'+
+          '</div>'+
+          '<label class="toggle-wrap"><div class="toggle"><input type="checkbox" id="alerta-ativo"'+(getAlertas().ativo?' checked':'')+'>'+
+          '<span class="toggle-slider"></span></div></label>'+
+        '</div>'+
+        '<div class="settings-row" style="border-bottom:none">'+
+          '<div class="settings-row-left">'+
+            '<div class="settings-row-title">Limite de despesas</div>'+
+            '<div class="settings-row-sub">Alerta quando despesas passam X% da receita</div>'+
+          '</div>'+
+          '<div style="display:flex;align-items:center;gap:8px">'+
+            '<input type="number" id="alerta-pct" min="10" max="100" step="5" value="'+(getAlertas().expPct||80)+'" style="width:70px;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--text);background:var(--card);outline:none;text-align:center"/>'+
+            '<span style="color:var(--muted)">%</span>'+
+            '<button class="btn btn-primary btn-sm" id="btn-save-alertas">Salvar</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+
+    // ── SOBRE ─────────────────────────────────────────────────────────
+    '<div class="settings-section">'+
+      '<div class="settings-label">ℹ️ Sobre</div>'+
+      '<div class="sc" style="margin-bottom:0;padding:14px 16px;font-size:13px;color:var(--muted);line-height:1.7">'+
+        '<strong style="color:var(--text)">Controle Financeiro Familiar</strong><br>'+
+        'Versão 3.0 · Arquivo HTML standalone<br>'+
+        'Funciona offline · Dados salvos no navegador<br>'+
+        '<span style="font-size:11px">Para usar em múltiplos dispositivos, use Exportar → Importar.</span>'+
+      '</div>'+
+    '</div>'+
+
+  '</div>';
+}
+
+// ─── HOLERITE CLT ─────────────────────────────────────────────────────────────
+var DEFAULT_HOLERITE={
+  nome:'', cargo_nome:'', empresa:'',
+  salBase:0, cargo:0, outrosVenc:0, arredVenc:0,
+  inss:0, vt:0, va:0, irrf:0, arredDesc:0,
+  fgts:0, baseIRRF:0, aliqIRRF:0,
+  benefVA:0, obs:''
+};
+
+function getHoleriteKey(){return 'cf_hol_'+S.year+'_'+S.month;}
+function getHolerite(){return lsGet(getHoleriteKey())||DEFAULT_HOLERITE;}
+function setHolerite(v){lsSet(getHoleriteKey(),v);}
+
+function renderHolerite(){
+  var h=getHolerite();
+  var salBase=h.salBase||0, cargo=h.cargo||0, outrosVenc=h.outrosVenc||0, arredVenc=h.arredVenc||0;
+  var inss=h.inss||0, vt=h.vt||0, va=h.va||0, irrf=h.irrf||0, arredDesc=h.arredDesc||0;
+  var fgts=h.fgts||0, baseIRRF=h.baseIRRF||0, aliqIRRF=h.aliqIRRF||0;
+  var benefVA=h.benefVA||0, obs=h.obs||'';
+  var bruto=salBase+cargo+outrosVenc+arredVenc;
+  var totalDesc=inss+vt+va+irrf+arredDesc;
+  var liquido=bruto-totalDesc;
+
+  function hr(label,sub,val,cls){
+    return '<div class="holerite-row '+cls+'">'+
+      '<div class="hr-label">'+esc(label)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+
+      '<div class="hr-val">'+val+'</div>'+
+    '</div>';
+  }
+
+  var pieVenc=[];
+  if(salBase)pieVenc.push({name:'Salário Base',value:salBase,color:'#059669'});
+  if(cargo)  pieVenc.push({name:'Cargo Confiança',value:cargo,color:'#2563eb'});
+  if(outrosVenc)pieVenc.push({name:'Outros Venc.',value:outrosVenc,color:'#d97706'});
+
+  var pieDestino=[];
+  if(liquido>0)pieDestino.push({name:'Líquido',value:liquido,color:'#059669'});
+  if(inss)     pieDestino.push({name:'INSS',value:inss,color:'#e11d48'});
+  if(vt)       pieDestino.push({name:'VT',value:vt,color:'#d97706'});
+  if(va)       pieDestino.push({name:'VA (desc.)',value:va,color:'#8b5cf6'});
+  if(irrf)     pieDestino.push({name:'IRRF',value:irrf,color:'#92400e'});
+
+  var nomeFunc=h.nome||'Funcionário';
+  var cargoFunc=h.cargo_nome||'';
+  var empresaFunc=h.empresa||'';
+  return '<div class="sc">'+
+    '<div class="sc-header">'+
+      '<span class="sc-title">📄 Holerite CLT — '+esc(nomeFunc)+'</span>'+
+      '<span style="display:flex;align-items:center;gap:8px">'+
+        '<span style="font-size:12px;color:var(--muted)">'+MS[S.month]+'/'+S.year+'</span>'+
+        '<button class="btn btn-outline btn-sm" id="btn-edit-holerite">✏️ Editar</button>'+
+      '</span>'+
+    '</div>'+
+    (cargoFunc||empresaFunc?'<div style="background:#eff6ff;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px;color:#1e40af">'+
+      (cargoFunc?'💼 '+esc(cargoFunc):'')+(cargoFunc&&empresaFunc?' · ':'')+esc(empresaFunc)+
+    '</div>':'')+
+    '<div class="sc-title" style="margin-bottom:8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">VENCIMENTOS</div>'+
+    hr('Salário Base','',fmtBRL(salBase),'positive')+
+    (cargo?hr('Cargo de Confiança / Adicional','',fmtBRL(cargo),'positive'):'')+
+    (outrosVenc?hr('Outros Vencimentos','',fmtBRL(outrosVenc),'positive'):'')+
+    (arredVenc?hr('Arredondamento','',fmtBRL(arredVenc),'positive'):'')+
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:13px;font-weight:600;border-bottom:2px solid var(--border);margin-bottom:12px">'+
+      '<span>Total de Vencimentos</span><span class="green">'+fmtBRL(bruto)+'</span>'+
+    '</div>'+
+
+    '<div class="sc-title" style="margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">DESCONTOS</div>'+
+    (inss?hr('INSS','Alíquota progressiva sobre o bruto','-'+fmtBRL(inss),'negative'):'')+
+    (vt?hr('Vale Transporte','Desconto sobre o salário base','-'+fmtBRL(vt),'negative'):'')+
+    (va?hr('Vale Alimentação','Desconto do benefício','-'+fmtBRL(va),'negative'):'')+
+    hr('IRRF','Base R$'+fmtBRL(baseIRRF)+' · Alíq. '+aliqIRRF+'%',irrf?('-'+fmtBRL(irrf)):'R$ 0,00',irrf?'negative':'neutral')+
+    (arredDesc?hr('Arredondamento','','-'+fmtBRL(arredDesc),'negative'):'')+
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:13px;font-weight:600;border-bottom:2px solid var(--border);margin-bottom:12px">'+
+      '<span>Total de Descontos</span><span class="red">-'+fmtBRL(totalDesc)+'</span>'+
+    '</div>'+
+
+    '<div class="holerite-row total"><div class="hr-label">💵 SALÁRIO LÍQUIDO</div><div class="hr-val" style="color:var(--green)">'+fmtBRL(liquido)+'</div></div>'+
+
+    '<div class="sc-title" style="margin:16px 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">INFORMAÇÕES COMPLEMENTARES</div>'+
+    (fgts?hr('FGTS depositado','Direito do trabalhador, não descontado do líquido',fmtBRL(fgts),'neutral'):'')+
+    (baseIRRF?hr('Base de cálculo IRRF','Bruto − INSS − deduções legais',fmtBRL(baseIRRF),'neutral'):'')+
+    (benefVA?hr('Vale Alimentação (benefício)','Valor disponível em cartão benefício',fmtBRL(benefVA),'positive'):'')+
+    (obs?'<div style="background:#f9fafb;border-radius:8px;padding:12px;margin-top:14px;font-size:13px;color:var(--muted)">📌 '+esc(obs)+'</div>':'')+
+  '</div>'+
+
+  '<div class="grid2">'+
+    '<div class="sc"><div class="sc-header"><span class="sc-title">📊 Composição do bruto</span></div>'+
+      (pieVenc.length?pieSVG(pieVenc,130)+'<div style="margin-top:10px">'+
+        pieVenc.map(function(p){return '<div class="report-row"><span style="display:flex;align-items:center;gap:5px"><span class="color-dot" style="background:'+p.color+'"></span>'+esc(p.name)+'</span><span style="font-weight:600">'+fmtBRL(p.value)+'</span><span style="font-size:11px;color:var(--muted)">'+(bruto>0?Math.round(p.value/bruto*100):0)+'%</span></div>';}).join('')+
+      '</div>':'<div class="empty">Sem dados</div>')+
+    '</div>'+
+    '<div class="sc"><div class="sc-header"><span class="sc-title">📉 Destino do bruto</span></div>'+
+      (pieDestino.length?pieSVG(pieDestino,130)+'<div style="margin-top:10px">'+
+        pieDestino.map(function(p){return '<div class="report-row"><span style="display:flex;align-items:center;gap:5px"><span class="color-dot" style="background:'+p.color+'"></span>'+esc(p.name)+'</span><span style="font-weight:600">'+fmtBRL(p.value)+'</span><span style="font-size:11px;color:var(--muted)">'+(bruto>0?Math.round(p.value/bruto*100):0)+'%</span></div>';}).join('')+
+      '</div>':'<div class="empty">Sem dados</div>')+
+    '</div>'+
+  '</div>';
+}
+
+// ─── CATEGORIES ───────────────────────────────────────────────────────────────
+function renderCategories(){
+  var txs=getMonthTx();
+  var spend={};txs.forEach(function(t){spend[t.cat]=(spend[t.cat]||0)+t.amount;});
+  var cats=getCats().filter(function(c){return c.type===S.catTab;});
+
+  var tabs='<div class="tab-bar">'+
+    '<button class="tab-btn'+(S.catTab==='expense'?' active':'')+'" id="cat-exp">Despesas</button>'+
+    '<button class="tab-btn'+(S.catTab==='income'?' active':'')+'" id="cat-inc">Receitas</button>'+
+  '</div>';
+
+  var catList='';
+  cats.forEach(function(c){
+    catList+='<div class="cat-item">'+
+      '<div class="cat-left"><div class="cat-icon-box" style="background:'+c.color+'22">'+c.icon+'</div>'+
+        '<div><div style="font-size:13.5px;font-weight:500">'+esc(c.name)+'</div>'+
+          (spend[c.id]?'<div style="font-size:11px;color:var(--muted)">'+fmtBRL(spend[c.id])+' este mês</div>':'')+
+        '</div>'+
+      '</div>'+
+      '<button class="icon-btn" onclick="deleteCategory(\''+c.id+'\')">×</button>'+
+    '</div>';
+  });
+  if(!catList)catList='<div class="empty" style="padding:20px">Sem categorias</div>';
+
+  var typeOpts='<option value="expense"'+(S.catTab==='expense'?' selected':'')+'>Despesa</option>'+
+               '<option value="income"'+(S.catTab==='income'?' selected':'')+'>Receita</option>';
+
+  return tabs+
+    '<div class="grid2">'+
+      '<div class="sc"><div class="sc-header"><span class="sc-title">Nova categoria</span></div>'+
+        '<div class="form-group" style="margin-bottom:12px"><label>Nome</label><input id="cat-name" placeholder="Ex: Restaurantes, Salário..."/></div>'+
+        '<div class="form-group" style="margin-bottom:10px"><label>Ícone</label>'+
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'+
+            '<div id="cat-icon-preview" style="width:38px;height:38px;border-radius:8px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>'+
+            '<input id="cat-icon" placeholder="Ou digite emoji" maxlength="2" value="📦" style="flex:1;border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;color:var(--text);background:var(--card);outline:none;font-family:inherit"/>'+
+          '</div>'+
+          '<div class="icon-picker-grid" id="icon-picker-grid"></div>'+
+        '</div>'+
+        '<div style="display:flex;gap:10px;margin-bottom:14px">'+
+          '<div class="form-group"><label>Cor</label><input type="color" id="cat-color" value="#2563eb"/></div>'+
+          '<div class="form-group" style="flex:1"><label>Tipo</label><select id="cat-type">'+typeOpts+'</select></div>'+
+        '</div>'+
+        '<button class="btn btn-primary" style="width:100%" id="btn-add-cat">+ Adicionar</button>'+
+      '</div>'+
+      '<div class="sc"><div class="sc-header"><span class="sc-title">'+(S.catTab==='expense'?'Categorias de despesa':'Categorias de receita')+'</span><span style="font-size:12px;color:var(--muted)">'+cats.length+'</span></div>'+catList+'</div>'+
+    '</div>';
+}
+
+// ─── INVESTMENTS ─────────────────────────────────────────────────────────────
+var INV_TYPES=['Renda Fixa','Renda Variável','Tesouro Direto','CDB','Ações','FII','Criptomoeda','Consórcio','FGTS','Poupança','Outros'];
+var INV_ICONS={'Renda Fixa':'🏦','Renda Variável':'📈','Tesouro Direto':'🇧🇷','CDB':'🏛️','Ações':'📊','FII':'🏢','Criptomoeda':'🪙','Consórcio':'🔑','FGTS':'💼','Poupança':'💰','Outros':'📦'};
+var INV_COLORS=['#2563eb','#059669','#7c3aed','#d97706','#e11d48','#0891b2','#f59e0b','#374151'];
+
+function renderInvestments(){
+  var inv=getInv();
+  var total=inv.reduce(function(a,b){return a+b.totalValue;},0);
+  var monthly=inv.reduce(function(a,b){return a+b.amount;},0);
+  var byType={};
+  inv.forEach(function(i){if(!byType[i.type])byType[i.type]={type:i.type,value:0};byType[i.type].value+=i.totalValue;});
+  var typeArr=Object.values(byType).sort(function(a,b){return b.value-a.value;});
+  var typeColored=typeArr.map(function(b,i){return{name:b.type,value:b.value,color:INV_COLORS[i%INV_COLORS.length]};});
+
+  var invList='';
+  inv.forEach(function(item){
+    var icon=INV_ICONS[item.type]||'📦';
+    invList+='<div class="inv-item">'+
+      '<div class="inv-left"><div class="inv-icon-box">'+icon+'</div>'+
+        '<div><div style="font-size:13.5px;font-weight:600">'+esc(item.name)+'</div>'+
+          '<div style="font-size:11px;color:var(--muted)">'+esc(item.type)+(item.amount?' · aporte '+fmtBRL(item.amount)+'/mês':'')+'</div>'+
+          (item.notes?'<div style="font-size:11px;color:var(--muted)">'+esc(item.notes)+'</div>':'')+
+        '</div>'+
+      '</div>'+
+      '<div style="display:flex;align-items:center;gap:8px">'+
+        '<div style="text-align:right"><div style="font-size:14px;font-weight:700;color:var(--blue)">'+fmtBRL(item.totalValue)+'</div><div style="font-size:11px;color:var(--muted)">total</div></div>'+
+        '<button class="icon-btn" onclick="deleteInvestment(\''+item.id+'\')">×</button>'+
+      '</div>'+
+    '</div>';
+  });
+  if(!invList)invList='<div class="empty">Nenhum investimento cadastrado</div>';
+
+  var typeRows='';
+  typeArr.forEach(function(b,i){
+    var icon=INV_ICONS[b.type]||'📦';var pct=total>0?Math.round(b.value/total*100):0;
+    typeRows+='<div class="report-row"><span style="display:flex;align-items:center;gap:6px"><span class="color-dot" style="background:'+INV_COLORS[i%INV_COLORS.length]+'"></span>'+icon+' '+esc(b.type)+'</span><span style="font-weight:600">'+fmtBRL(b.value)+'</span><span style="font-size:11px;color:var(--muted)">'+pct+'%</span></div>';
+  });
+
+  return '<div class="cards-grid" style="margin-bottom:14px">'+
+    '<div class="kcard"><div class="kcard-label">💹 Patrimônio</div><div class="kcard-value blue">'+fmtBRL(total)+'</div><div class="kcard-sub">'+inv.length+' ativos</div></div>'+
+    '<div class="kcard"><div class="kcard-label">📅 Aporte mensal</div><div class="kcard-value green">'+fmtBRL(monthly)+'</div><div class="kcard-sub">Estimado/mês</div></div>'+
+  '</div>'+
+  '<div class="grid2">'+
+    '<div class="sc"><div class="sc-header"><span class="sc-title">Meus investimentos</span><button class="btn btn-primary btn-sm" id="btn-add-inv">+ Adicionar</button></div>'+invList+'</div>'+
+    '<div class="sc"><div class="sc-header"><span class="sc-title">Alocação por tipo</span></div>'+
+      (typeColored.length?'<div style="display:flex;justify-content:center;margin-bottom:12px">'+pieSVG(typeColored,140)+'</div>'+typeRows:'<div class="empty">Sem dados</div>')+
+    '</div>'+
+  '</div>';
+}
+
+
+// ─── DATA: CARTÕES ───────────────────────────────────────────────────────────
+var BANKS=[
+  {id:'nubank',   name:'Nubank',         cls:'bk-nubank',  icon:'🟣'},
+  {id:'c6',       name:'C6 Bank',        cls:'bk-c6',      icon:'⬛'},
+  {id:'itau',     name:'Itaú',           cls:'bk-itau',    icon:'🟠'},
+  {id:'santander',name:'Santander',      cls:'bk-santander',icon:'🔴'},
+  {id:'bradesco', name:'Bradesco',       cls:'bk-bradesco', icon:'🔴'},
+  {id:'inter',    name:'Inter',          cls:'bk-inter',   icon:'🟠'},
+  {id:'caixa',    name:'Caixa',          cls:'bk-caixa',   icon:'🔵'},
+  {id:'btg',      name:'BTG Pactual',    cls:'bk-btg',     icon:'🔵'},
+  {id:'xp',       name:'XP',            cls:'bk-xp',      icon:'⬛'},
+  {id:'bb',       name:'Banco do Brasil',cls:'bk-bb',      icon:'🟡'},
+  {id:'sicoob',   name:'Sicoob',         cls:'bk-sicoob',  icon:'🟢'},
+  {id:'outro',    name:'Outro banco',    cls:'bk-outro',   icon:'💳'},
+];
+function getCards(){return lsGet('cf_cards')||[];}
+function setCards(v){lsSet('cf_cards',v);}
+function getBankById(id){return BANKS.find(function(b){return b.id===id;})||BANKS[BANKS.length-1];}
+
+// ─── DATA: METAS, PARCELAS, ALERTAS ─────────────────────────────────────────
+function getMetas(){return lsGet('cf_metas')||[];}
+function setMetas(v){lsSet('cf_metas',v);}
+function getParcelas(){return lsGet('cf_parcelas')||[];}
+function setParcelas(v){lsSet('cf_parcelas',v);}
+function getAlertas(){return lsGet('cf_alertas')||{ativo:true,expPct:80};}
+function setAlertas(v){lsSet('cf_alertas',v);}
+
+// Generate all installment transactions from a parcel definition
+function gerarTransacoesParcela(p){
+  var txs=getTx().filter(function(t){return t.parcelaId!==p.id;});
+  for(var i=0;i<p.total;i++){
+    var m=p.startMonth+i, y=p.startYear;
+    while(m>11){m-=12;y++;}
+    var mm=String(m+1).padStart(2,'0');
+    var dd='05';
+    txs.push({
+      id:'parc_'+p.id+'_'+i,
+      date:y+'-'+mm+'-'+dd,
+      desc:p.desc+' — '+String(i+1)+'/'+p.total,
+      amount:p.amount,
+      type:'expense',
+      cat:p.cat,
+      person:p.person||'Família',
+      notes:'Parcela automática',
+      parcelaId:p.id,
+      parcelaNum:i+1
+    });
+  }
+  setTx(txs);
+}
+
+function removerTransacoesParcela(pid){
+  setTx(getTx().filter(function(t){return t.parcelaId!==pid;}));
+}
+
+
+
+// ─── BANK LOGOS (SVG inline) ─────────────────────────────────────────────────
+function bankLogoHTML(bankId){
+  function badge(w,text,fs,fw){fw=fw||'900';return '<svg width="'+w+'" height="26" viewBox="0 0 '+w+' 26"><rect width="'+w+'" height="26" rx="6" fill="rgba(255,255,255,.18)"/><text x="'+(w/2)+'" y="18" text-anchor="middle" fill="#fff" font-weight="'+fw+'" font-size="'+fs+'" font-family="-apple-system,sans-serif">'+text+'</text></svg>';}
+  var logos={
+    nubank:   '<svg width="52" height="26" viewBox="0 0 52 26"><rect width="52" height="26" rx="6" fill="rgba(255,255,255,.18)"/><text x="26" y="18" text-anchor="middle" fill="#fff" font-weight="900" font-size="15" font-family="-apple-system,sans-serif" letter-spacing="-1">Nu</text></svg>',
+    c6:       badge(44,'C6',15),
+    itau:     badge(56,'itaú',13),
+    santander:'<svg width="78" height="26" viewBox="0 0 78 26"><rect width="78" height="26" rx="6" fill="rgba(255,255,255,.15)"/><circle cx="14" cy="13" r="8" fill="rgba(255,255,255,.5)"/><circle cx="21" cy="13" r="8" fill="rgba(255,255,255,.25)"/><text x="52" y="18" text-anchor="middle" fill="#fff" font-weight="700" font-size="10" font-family="-apple-system,sans-serif">Santander</text></svg>',
+    bradesco: badge(70,'Bradesco',11),
+    inter:    '<svg width="56" height="26" viewBox="0 0 56 26"><rect width="56" height="26" rx="6" fill="rgba(255,255,255,.18)"/><circle cx="12" cy="13" r="6" fill="rgba(255,200,100,.7)"/><text x="36" y="18" text-anchor="middle" fill="#fff" font-weight="800" font-size="12" font-family="-apple-system,sans-serif">Inter</text></svg>',
+    caixa:    badge(56,'Caixa',12),
+    btg:      badge(48,'BTG',13),
+    xp:       '<svg width="40" height="26" viewBox="0 0 40 26"><rect width="40" height="26" rx="6" fill="rgba(255,255,255,.15)"/><text x="20" y="18" text-anchor="middle" fill="#fff" font-weight="900" font-size="16" font-family="-apple-system,sans-serif" letter-spacing="-1">XP</text></svg>',
+    bb:       '<svg width="44" height="26" viewBox="0 0 44 26"><rect width="44" height="26" rx="6" fill="rgba(0,0,0,.2)"/><text x="22" y="18" text-anchor="middle" fill="#222" font-weight="900" font-size="14" font-family="-apple-system,sans-serif">BB</text></svg>',
+    sicoob:   badge(62,'Sicoob',11),
+    outro:    badge(60,'Banco',11,'700'),
+  };
+  return logos[bankId]||logos['outro'];
+}
+
+
+// ─── CARTÕES ──────────────────────────────────────────────────────────────────
+function cardUsed(cardId){
+  var txs=getMonthTx();
+  return txs.filter(function(t){return t.cardId===cardId&&t.type==='expense';})
+            .reduce(function(a,b){return a+b.amount;},0);
+}
+
+function creditCardHTML(card,used){
+  var bank=getBankById(card.bank);
+  var pct=card.limit>0?Math.min(100,Math.round(used/card.limit*100)):0;
+  var colorText=card.bank==='bb'?'color:#111':'';
+  return '<div class="credit-card '+bank.cls+'" style="'+colorText+'">'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:auto">'+
+      '<div class="card-chip"></div>'+
+      '<div style="text-align:right">'+bankLogoHTML(card.bank)+'</div>'+
+    '</div>'+
+    '<div>'+
+      (card.lastDigits?'<div class="card-number">•••• •••• •••• '+esc(card.lastDigits)+'</div>':'')+
+      '<div class="card-name-row">'+
+        '<div class="card-holder">'+esc(card.name||bank.name)+'</div>'+
+      '</div>'+
+      (card.limit>0?'<div class="card-limit-bar"><div class="card-limit-fill" style="width:'+pct+'%"></div></div>'+
+       '<div class="card-info">'+fmtBRL(used)+' usados de '+fmtBRL(card.limit)+' · '+pct+'% do limite</div>':'')+
+    '</div>'+
+  '</div>';
+}
+
+function renderCards(){
+  var cards=getCards();
+  var bankOpts=BANKS.map(function(b){return '<option value="'+b.id+'">'+b.icon+' '+esc(b.name)+'</option>';}).join('');
+
+  var cardList='';
+  if(cards.length){
+    cardList='<div class="cards-grid-display">';
+    cards.forEach(function(card){
+      var used=cardUsed(card.id);
+      var bank=getBankById(card.bank);
+      var pct=card.limit>0?Math.min(100,Math.round(used/card.limit*100)):0;
+      var alertColor=pct>=90?'var(--red)':pct>=70?'var(--amber)':'var(--green)';
+      cardList+='<div>'+
+        creditCardHTML(card,used)+
+        '<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between">'+
+          '<span style="font-size:12px;color:var(--muted)">'+MF[S.month]+'/'+S.year+'</span>'+
+          '<div style="display:flex;gap:6px">'+
+            '<button class="btn btn-outline btn-sm" id="edit-card-'+card.id+'">✏️</button>'+
+            '<button class="btn btn-sm" style="background:var(--red);color:#fff;border:none" id="del-card-'+card.id+'">×</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    });
+    cardList+='</div>';
+  } else {
+    cardList='<div class="empty" style="padding:28px">Nenhum cartão cadastrado ainda.<br>Adicione seus cartões abaixo.</div>';
+  }
+
+  return '<div class="sc" style="margin-bottom:16px">'+
+    '<div class="sc-header"><span class="sc-title">Adicionar cartão</span></div>'+
+    '<div class="form-row">'+
+      '<div class="form-group"><label>Banco</label><select id="nc-bank">'+bankOpts+'</select></div>'+
+      '<div class="form-group"><label>Apelido (opcional)</label><input id="nc-name" placeholder="Ex: Nubank Black, C6 Gold..."/></div>'+
+    '</div>'+
+    '<div class="form-row">'+
+      '<div class="form-group"><label>4 últimos dígitos</label><input id="nc-digits" maxlength="4" placeholder="1234"/></div>'+
+      '<div class="form-group"><label>Limite (R$)</label><input type="number" id="nc-limit" min="0" step="100" placeholder="0,00"/></div>'+
+    '</div>'+
+    '<button class="btn btn-primary" style="width:100%" id="btn-add-card">💳 Adicionar cartão</button>'+
+  '</div>'+
+  cardList;
+}
+
+
+// ─── METAS ────────────────────────────────────────────────────────────────────
+function renderMetas(){
+  var metas=getMetas();
+  var txs=getMonthTx();
+  var cm=buildCatMap();
+  var inc=sumType(txs,'income');
+  var exp=sumType(txs,'expense');
+  var economia=inc-exp;
+  var catOpts='<option value="">Qualquer categoria</option>';
+  getCats().filter(function(c){return c.type==='expense';}).forEach(function(c){
+    catOpts+='<option value="'+c.id+'">'+c.icon+' '+esc(c.name)+'</option>';
+  });
+
+  function metaProgress(m){
+    if(m.tipo==='economia'){
+      return {atual:Math.max(0,economia),target:m.valor,label:'Economia do mês'};
+    } else if(m.tipo==='limite_cat'){
+      var spent=txs.filter(function(t){return t.type==='expense'&&(!m.cat||t.cat===m.cat);}).reduce(function(a,b){return a+b.amount;},0);
+      return {atual:spent,target:m.valor,label:'Gasto em '+(m.cat&&cm[m.cat]?cm[m.cat].name:'todas as categorias'),inverted:true};
+    } else if(m.tipo==='meta_receita'){
+      return {atual:inc,target:m.valor,label:'Receita do mês'};
+    }
+    return {atual:0,target:m.valor,label:''};
+  }
+
+  var metaCards='';
+  metas.forEach(function(m){
+    var p=metaProgress(m);
+    var pct=p.target>0?Math.min(100,Math.round(p.atual/p.target*100)):0;
+    var ok=p.inverted?(p.atual<=p.target):(p.atual>=p.target);
+    var cor=ok?'var(--green)':'var(--amber)';
+    var tipoLabel={economia:'💰 Economia',limite_cat:'📉 Limite',meta_receita:'📈 Receita'}[m.tipo]||m.tipo;
+    metaCards+='<div class="sc" style="margin-bottom:12px">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">'+
+        '<div>'+
+          '<div style="font-size:15px;font-weight:600;color:var(--text)">'+esc(m.nome)+'</div>'+
+          '<div style="font-size:12px;color:var(--muted);margin-top:2px">'+tipoLabel+' · Meta: '+fmtBRL(p.target)+'</div>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;gap:8px">'+
+          '<span style="font-size:22px">'+(ok?'✅':'⏳')+'</span>'+
+          '<button class="icon-btn" id="del-meta-'+m.id+'">×</button>'+
+        '</div>'+
+      '</div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">'+
+        '<span style="color:var(--muted)">'+esc(p.label)+'</span>'+
+        '<span style="font-weight:700;color:'+cor+'">'+fmtBRL(p.atual)+' <span style="color:var(--muted);font-weight:400">/ '+fmtBRL(p.target)+'</span></span>'+
+      '</div>'+
+      '<div class="progress-bar" style="height:10px">'+
+        '<div class="progress-fill" style="width:'+pct+'%;background:'+cor+'"></div>'+
+      '</div>'+
+      '<div style="text-align:right;font-size:11px;color:var(--muted);margin-top:4px">'+pct+'%</div>'+
+    '</div>';
+  });
+  if(!metaCards) metaCards='<div class="empty">Nenhuma meta cadastrada. Crie uma abaixo!</div>';
+
+  var tipoOpts=[
+    '<option value="economia">💰 Meta de economia (saldo positivo)</option>',
+    '<option value="meta_receita">📈 Meta de receita mínima</option>',
+    '<option value="limite_cat">📉 Limite de gasto por categoria</option>',
+  ].join('');
+
+  return '<div style="max-width:min(700px,100%)">'+
+    '<div class="sc" style="margin-bottom:16px;background:linear-gradient(135deg,#1e40af11,#7c3aed11)">'+
+      '<div style="font-size:13px;color:var(--muted);margin-bottom:12px">'+
+        '🎯 Defina metas para controlar seus gastos e objetivos financeiros. O progresso é calculado automaticamente com base nos lançamentos do mês atual.'+
+      '</div>'+
+      '<div class="cards-grid" style="margin-bottom:0">'+
+        '<div class="kcard"><div class="kcard-label">💰 Economia este mês</div><div class="kcard-value '+(economia>=0?'green':'red')+'">'+(economia>=0?'+':'-')+fmtBRL(economia)+'</div></div>'+
+        '<div class="kcard"><div class="kcard-label">📥 Receita</div><div class="kcard-value green">'+fmtBRL(inc)+'</div></div>'+
+        '<div class="kcard"><div class="kcard-label">📤 Despesa</div><div class="kcard-value red">'+fmtBRL(exp)+'</div></div>'+
+      '</div>'+
+    '</div>'+
+
+    '<div class="sc" style="margin-bottom:16px">'+
+      '<div class="sc-header"><span class="sc-title">Nova meta</span></div>'+
+      '<div class="form-row">'+
+        '<div class="form-group"><label>Nome da meta</label><input id="m-nome" placeholder="Ex: Guardar R$1.000/mês"/></div>'+
+        '<div class="form-group"><label>Tipo</label><select id="m-tipo">'+tipoOpts+'</select></div>'+
+      '</div>'+
+      '<div class="form-row">'+
+        '<div class="form-group"><label>Valor alvo (R$)</label><input type="number" id="m-valor" placeholder="0,00" min="0" step="0.01"/></div>'+
+        '<div class="form-group"><label>Categoria (opcional)</label><select id="m-cat">'+catOpts+'</select></div>'+
+      '</div>'+
+      '<button class="btn btn-primary" style="width:100%" id="btn-add-meta">🎯 Criar meta</button>'+
+    '</div>'+
+
+    '<div class="sc-title" style="margin-bottom:12px">Metas ativas — '+MS[S.month]+'/'+S.year+'</div>'+
+    metaCards+
+  '</div>';
+}
+
+// ─── PARCELAS AUTOMÁTICAS ─────────────────────────────────────────────────────
+function renderParcelas(){
+  var parcelas=getParcelas();
+  var cm=buildCatMap();
+  var catOpts='<option value="">Sem categoria</option>';
+  getCats().filter(function(c){return c.type==='expense';}).forEach(function(c){
+    catOpts+='<option value="'+c.id+'">'+c.icon+' '+esc(c.name)+'</option>';
+  });
+  var personOpts=getPersons().filter(function(p){return p;}).map(function(p){
+    return '<option value="'+esc(p)+'">'+esc(p)+'</option>';
+  }).join('');
+  var monthOpts='';
+  for(var i=0;i<12;i++) monthOpts+='<option value="'+i+'"'+(i===S.month?' selected':'')+'>'+MF[i]+'</option>';
+  var yearOpts='';
+  for(var y=2024;y<=2030;y++) yearOpts+='<option value="'+y+'"'+(y===S.year?' selected':'')+'>'+y+'</option>';
+
+  var parcelaList='';
+  parcelas.forEach(function(p){
+    var c=cm[p.cat]||{icon:'📦',name:'Sem categoria'};
+    var endMonth=p.startMonth+p.total-1, endYear=p.startYear;
+    while(endMonth>11){endMonth-=12;endYear++;}
+    var now=new Date();
+    var nowIdx=now.getFullYear()*12+now.getMonth();
+    var startIdx=p.startYear*12+p.startMonth;
+    var endIdx=endYear*12+endMonth;
+    var done=Math.max(0,Math.min(p.total,nowIdx-startIdx+1));
+    var pct=Math.round(done/p.total*100);
+    parcelaList+='<div class="sc" style="margin-bottom:10px;padding:14px 16px">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
+        '<div style="display:flex;align-items:center;gap:10px">'+
+          '<span style="font-size:20px">'+c.icon+'</span>'+
+          '<div>'+
+            '<div style="font-weight:600;font-size:14px">'+esc(p.desc)+'</div>'+
+            '<div style="font-size:12px;color:var(--muted)">'+fmtBRL(p.amount)+'/mês · '+p.total+'x · '+MF[p.startMonth]+'/'+p.startYear+' → '+MF[endMonth]+'/'+endYear+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;gap:8px">'+
+          '<div style="text-align:right">'+
+            '<div style="font-weight:700;color:var(--blue)">'+fmtBRL(p.amount*p.total)+'</div>'+
+            '<div style="font-size:11px;color:var(--muted)">total</div>'+
+          '</div>'+
+          '<button class="icon-btn" id="del-parc-'+p.id+'">×</button>'+
+        '</div>'+
+      '</div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px">'+
+        '<span>'+done+' de '+p.total+' parcelas concluídas</span><span>'+pct+'%</span>'+
+      '</div>'+
+      '<div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%;background:'+(done>=p.total?'var(--green)':'var(--blue)')+'"></div></div>'+
+    '</div>';
+  });
+  if(!parcelaList) parcelaList='<div class="empty">Nenhuma parcela automática cadastrada.</div>';
+
+  return '<div style="max-width:min(700px,100%)">'+
+    '<div class="alert alert-success" style="margin-bottom:16px">'+
+      '🔄 Parcelas automáticas geram os lançamentos de todas as parcelas automaticamente ao serem cadastradas. Você pode ver e editar cada lançamento na página de Lançamentos.'+
+    '</div>'+
+
+    '<div class="sc" style="margin-bottom:16px">'+
+      '<div class="sc-header"><span class="sc-title">Nova parcela automática</span></div>'+
+      '<div class="form-row">'+
+        '<div class="form-group" style="grid-column:1/-1"><label>Descrição</label><input id="p-desc" placeholder="Ex: Amazon Prime, Netflix, Financiamento..."/></div>'+
+      '</div>'+
+      '<div class="form-row">'+
+        '<div class="form-group"><label>Valor por parcela (R$)</label><input type="number" id="p-amount" placeholder="0,00" min="0.01" step="0.01"/></div>'+
+        '<div class="form-group"><label>Número de parcelas</label><input type="number" id="p-total" placeholder="12" min="1" max="360"/></div>'+
+      '</div>'+
+      '<div class="form-row">'+
+        '<div class="form-group"><label>Mês de início</label><select id="p-smonth">'+monthOpts+'</select></div>'+
+        '<div class="form-group"><label>Ano de início</label><select id="p-syear">'+yearOpts+'</select></div>'+
+      '</div>'+
+      '<div class="form-row">'+
+        '<div class="form-group"><label>Categoria</label><select id="p-cat">'+catOpts+'</select></div>'+
+        '<div class="form-group"><label>Pessoa</label><select id="p-person">'+personOpts+'</select></div>'+
+      '</div>'+
+      '<button class="btn btn-primary" style="width:100%" id="btn-add-parcela">🔄 Criar parcelas automáticas</button>'+
+    '</div>'+
+
+    '<div class="sc-title" style="margin-bottom:12px">Parcelas cadastradas ('+parcelas.length+')</div>'+
+    parcelaList+
+  '</div>';
+}
+
+
+// ─── MODAL: ADD TRANSACTION ───────────────────────────────────────────────────
+function openAddTxModal(){
+  // Ensure PERSONS is up to date with latest saved data
+  rebuildPersonMaps();
+  var validPersons=PERSONS.filter(function(p){return p;});
+  if(!S.txPerson||validPersons.indexOf(S.txPerson)<0){
+    S.txPerson=validPersons[0]||'Família';
+  }
+  var catOpts='<option value="">Selecionar...</option>';
+  getCats().filter(function(c){return c.type===S.txType;}).forEach(function(c){
+    catOpts+='<option value="'+c.id+'">'+c.icon+' '+esc(c.name)+'</option>';
+  });
+  var personBtns='';
+  validPersons.forEach(function(p,vi){
+    var idx=PERSONS.indexOf(p);
+    var optKey=OPT_KEYS[idx]||'active-familia';
+    var cls='person-opt'+(S.txPerson===p?' '+optKey:'');
+    personBtns+='<button type="button" class="'+cls+'" data-p="'+vi+'" id="pbtn-'+vi+'">'+esc(p)+'</button>';
+  });
+  ge('modal-container').innerHTML=
+    '<div class="modal-overlay" id="modal-ov">'+
+      '<div class="modal-box">'+
+        '<div class="modal-handle"></div>'+
+        '<div class="modal-title">Novo lançamento <button class="icon-btn" id="btn-close-m">×</button></div>'+
+        '<div class="type-tabs">'+
+          '<button type="button" class="type-tab expense'+(S.txType==='expense'?' active':'')+'" id="tt-exp">📤 Despesa</button>'+
+          '<button type="button" class="type-tab income'+(S.txType==='income'?' active':'')+'" id="tt-inc">📥 Receita</button>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:10px"><label>Pessoa</label><div id="ps-wrap" class="person-selector">'+personBtns+'</div></div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Data</label><input type="date" id="ntx-date" value="'+today()+'"/></div>'+
+          '<div class="form-group"><label>Valor (R$)</label><input type="text" id="ntx-val" placeholder="0,00" inputmode="decimal"/></div>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:12px"><label>Descrição</label><input id="ntx-desc" placeholder="Ex: Supermercado, Salário..."/></div>'+
+        '<div class="form-group" style="margin-bottom:12px"><label>Categoria</label><select id="ntx-cat">'+catOpts+'</select></div>'+
+        '<div id="ntx-card-wrap" class="form-group" style="margin-bottom:12px;display:'+(S.txType==='expense'&&getCards().length>0?'block':'none')+'"><label>Cartão de crédito (opcional)</label>'+
+          '<select id="ntx-card"><option value="">Dinheiro / Débito</option>'+
+          getCards().map(function(card){var b=getBankById(card.bank);return '<option value="'+card.id+'">'+b.icon+' '+esc(card.name||b.name)+(card.lastDigits?' •••• '+card.lastDigits:'')+'</option>';}).join('')+
+          '</select></div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Observação (opcional)</label><input id="ntx-notes" placeholder="Ex: Cartão, débito automático..."/></div>'+
+          '<div class="form-group"><label>Parcelas (1 = à vista)</label><input type="number" id="ntx-parcelas" min="1" max="360" value="1" placeholder="1"/></div>'+
+        '</div>'+
+        '<div id="ntx-parcelas-preview" style="font-size:12px;color:var(--muted);margin-bottom:14px;display:none"></div>'+
+        '<div style="display:flex;gap:10px">'+
+          '<button type="button" class="btn btn-outline" style="flex:1" id="btn-cancel-tx">Cancelar</button>'+
+          '<button type="button" class="btn btn-primary" style="flex:2" id="btn-save-tx">Salvar lançamento</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  function closeMd(){ge('modal-container').innerHTML='';}
+  ge('btn-close-m').onclick=closeMd;
+  ge('btn-cancel-tx').onclick=closeMd;
+  ge('modal-ov').onclick=function(e){if(e.target===ge('modal-ov'))closeMd();};
+  function updateCardSelector(type){
+    var wrap=ge('ntx-card-wrap');
+    if(wrap){wrap.style.display=type==='expense'&&getCards().length>0?'block':'none';}
+  }
+  // Switch type WITHOUT reloading modal - just update styles + category list
+  ge('tt-exp').onclick=function(){
+    S.txType='expense';
+    ge('tt-exp').className='type-tab expense active';
+    ge('tt-inc').className='type-tab income';
+    var sel=ge('ntx-cat');
+    if(sel){
+      var opts='<option value="">Selecionar...</option>';
+      getCats().filter(function(c){return c.type==='expense';}).forEach(function(c){
+        opts+='<option value="'+c.id+'">'+c.icon+' '+esc(c.name)+'</option>';
+      });
+      sel.innerHTML=opts;
+    }
+    updateCardSelector('expense');
+  };
+  ge('tt-inc').onclick=function(){
+    S.txType='income';
+    ge('tt-inc').className='type-tab income active';
+    ge('tt-exp').className='type-tab expense';
+    var sel=ge('ntx-cat');
+    if(sel){
+      var opts='<option value="">Selecionar...</option>';
+      getCats().filter(function(c){return c.type==='income';}).forEach(function(c){
+        opts+='<option value="'+c.id+'">'+c.icon+' '+esc(c.name)+'</option>';
+      });
+      sel.innerHTML=opts;
+    }
+    updateCardSelector('income');
+  };
+
+  // Person selection - event delegation on container (works reliably for all persons)
+  var psWrap=ge('ps-wrap');
+  if(psWrap){
+    var vpArr=PERSONS.filter(function(p){return p;});
+    psWrap.addEventListener('click',function(e){
+      var btn=e.target.closest('button[data-p]');
+      if(!btn)return;
+      var vi=parseInt(btn.getAttribute('data-p'),10);
+      S.txPerson=vpArr[vi]||vpArr[0];
+      psWrap.querySelectorAll('button[data-p]').forEach(function(b){
+        var bidx=parseInt(b.getAttribute('data-p'),10);
+        var pidx=PERSONS.indexOf(vpArr[bidx]);
+        var ck=OPT_KEYS[pidx]||'active-familia';
+        b.className='person-opt'+(bidx===vi?' '+ck:'');
+      });
+    });
+  }
+
+  // Currency mask on value field
+  function maskBRL(input){
+    input.addEventListener('input',function(){
+      var raw=this.value.replace(/\D/g,'');
+      if(!raw){this.value='';return;}
+      var num=(parseInt(raw,10)/100).toFixed(2);
+      this.value=num.replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    });
+  }
+  var valInput=ge('ntx-val');
+  if(valInput)maskBRL(valInput);
+
+  // Preview de parcelas
+  var ntxParc=ge('ntx-parcelas');
+  if(ntxParc)ntxParc.oninput=function(){
+    var n=parseInt(this.value)||1;
+    var prev=ge('ntx-parcelas-preview');
+    if(prev){
+      if(n>1){
+        var date=ge('ntx-date').value;
+        if(date){
+          var d=new Date(date+'T00:00:00');
+          var last=new Date(d.getFullYear(),d.getMonth()+n-1,d.getDate());
+          var lastLabel=MF[last.getMonth()].slice(0,3)+'/'+last.getFullYear();
+          prev.textContent='🔄 '+n+' parcelas · até '+lastLabel;
+          prev.style.display='block';
+        }
+      } else { prev.style.display='none'; }
+    }
+  };
+
+  ge('btn-save-tx').onclick=function(){
+    var date=ge('ntx-date').value;
+    var rawVal=(ge('ntx-val').value||'').replace(/\./g,'').replace(',','.');
+    var amount=parseFloat(rawVal);
+    var desc=ge('ntx-desc').value.trim();
+    var nParc=Math.max(1,parseInt(ge('ntx-parcelas').value)||1);
+    if(!date||!amount||amount<=0){alert('Preencha data e valor.');return;}
+    var txs=getTx();
+    if(nParc===1){
+      var cardEl=ge('ntx-card');
+    txs.push({id:uid(),date:date,desc:desc,amount:amount,type:S.txType,
+        cat:ge('ntx-cat').value,person:S.txPerson,notes:ge('ntx-notes').value,
+        cardId:cardEl?cardEl.value:''});
+    } else {
+      // Generate one transaction per installment
+      var baseDate=new Date(date+'T00:00:00');
+      for(var i=0;i<nParc;i++){
+        var m=baseDate.getMonth()+i;
+        var y=baseDate.getFullYear();
+        while(m>11){m-=12;y++;}
+        var dd=String(baseDate.getDate()).padStart(2,'0');
+        var dateStr=y+'-'+String(m+1).padStart(2,'0')+'-'+dd;
+        var cEl=ge('ntx-card');
+        txs.push({id:uid(),date:dateStr,
+          desc:desc+' — '+(i+1)+'/'+nParc,
+          amount:amount,type:S.txType,
+          cat:ge('ntx-cat').value,person:S.txPerson,
+          notes:ge('ntx-notes').value,
+          cardId:cEl?cEl.value:''});
+      }
+    }
+    setTx(txs);closeMd();renderPage();
+    if(nParc>1)alert('✅ '+nParc+' parcelas lançadas!');
+  };
+}
+
+// ─── MODAL: ADD INVESTMENT ────────────────────────────────────────────────────
+function openAddInvModal(){
+  var typeOpts=INV_TYPES.map(function(t){return'<option value="'+t+'">'+(INV_ICONS[t]||'📦')+' '+t+'</option>';}).join('');
+  ge('modal-container').innerHTML=
+    '<div class="modal-overlay" id="modal-ov">'+
+      '<div class="modal-box">'+
+        '<div class="modal-handle"></div>'+
+        '<div class="modal-title">Novo investimento <button class="icon-btn" id="btn-close-m">×</button></div>'+
+        '<div class="form-group" style="margin-bottom:12px"><label>Nome</label><input id="ni-name" placeholder="Ex: Tesouro IPCA+, CDB..."/></div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Tipo</label><select id="ni-type">'+typeOpts+'</select></div>'+
+          '<div class="form-group"><label>Data início</label><input type="date" id="ni-date" value="'+today()+'"/></div>'+
+        '</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Valor total (R$)</label><input type="number" id="ni-total" placeholder="0,00" min="0" step="0.01"/></div>'+
+          '<div class="form-group"><label>Aporte mensal (R$)</label><input type="number" id="ni-monthly" placeholder="0,00" min="0" step="0.01"/></div>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:18px"><label>Observações</label><input id="ni-notes" placeholder="Ex: Vence 12/2027, rende 12% a.a..."/></div>'+
+        '<div style="display:flex;gap:10px">'+
+          '<button type="button" class="btn btn-outline" style="flex:1" id="btn-cancel-inv">Cancelar</button>'+
+          '<button type="button" class="btn btn-primary" style="flex:2" id="btn-save-inv">Salvar</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  function closeMd(){ge('modal-container').innerHTML='';}
+  ge('btn-close-m').onclick=closeMd;
+  ge('btn-cancel-inv').onclick=closeMd;
+  ge('modal-ov').onclick=function(e){if(e.target===ge('modal-ov'))closeMd();};
+  ge('btn-save-inv').onclick=function(){
+    var name=ge('ni-name').value.trim();
+    var total=parseFloat(ge('ni-total').value);
+    if(!name||!total||total<=0){alert('Preencha nome e valor total.');return;}
+    var inv=getInv();
+    inv.push({id:uid(),name:name,type:ge('ni-type').value,
+      amount:parseFloat(ge('ni-monthly').value)||0,totalValue:total,
+      date:ge('ni-date').value,notes:ge('ni-notes').value});
+    setInv(inv);closeMd();renderPage();
+  };
+}
+
+// ─── MODAL: EDITAR NOMES/PESSOAS ─────────────────────────────────────────────
+function openEditNamesModal(){
+  var p=getPersons();
+  function fld(i,label){
+    return '<div class="form-group">'+
+      '<label>'+label+'</label>'+
+      '<input type="text" id="pname-'+i+'" value="'+esc(p[i]||'')+'" placeholder="Nome '+i+'"/>'+
+    '</div>';
+  }
+  ge('modal-container').innerHTML=
+    '<div class="modal-overlay" id="modal-ov">'+
+      '<div class="modal-box" onclick="event.stopPropagation()" style="max-width:380px">'+
+        '<div class="modal-handle"></div>'+
+        '<div class="modal-title">👤 Editar nomes <button class="icon-btn" id="btn-close-m">×</button></div>'+
+        '<div style="background:#eff6ff;border-radius:8px;padding:9px 12px;margin-bottom:16px;font-size:12px;color:#1e40af">'+
+          'O 4º nome é usado para despesas e receitas da família inteira.'+
+        '</div>'+
+        fld(0,'Pessoa 1 (titular)')+
+        '<div style="height:10px"></div>'+
+        fld(1,'Pessoa 2 (cônjuge)')+
+        '<div style="height:10px"></div>'+
+        fld(2,'Pessoa 3 (outro)')+
+        '<div style="height:10px"></div>'+
+        fld(3,'Grupo / Família')+
+        '<div style="height:18px"></div>'+
+        '<div style="display:flex;gap:10px">'+
+          '<button type="button" class="btn btn-outline" style="flex:1" id="btn-cancel-names">Cancelar</button>'+
+          '<button type="button" class="btn btn-primary" style="flex:2" id="btn-save-names">💾 Salvar</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  function closeMd(){ge('modal-container').innerHTML='';}
+  ge('btn-close-m').onclick=closeMd;
+  ge('btn-cancel-names').onclick=closeMd;
+  ge('modal-ov').onclick=function(e){if(e.target===ge('modal-ov'))closeMd();};
+
+  ge('btn-save-names').onclick=function(){
+    var names=[0,1,2,3].map(function(i){
+      return (ge('pname-'+i).value||'').trim()||p[i];
+    });
+    setPersons(names);
+    rebuildPersonMaps();
+    updateSidebarNames();
+    closeMd();
+    renderPage();
+  };
+}
+
+function updateSidebarNames(){
+  // names no longer shown in sidebar - only update app title
+  updateAppTitle();
+}
+
+// ─── MODAL: EDITAR HOLERITE ───────────────────────────────────────────────────
+function openEditHoleriteModal(){
+  var h=getHolerite();
+  function fv(k){return h[k]||0;}
+
+  ge('modal-container').innerHTML=
+    '<div class="modal-overlay" id="modal-ov">'+
+      '<div class="modal-box" onclick="event.stopPropagation()">'+
+        '<div class="modal-handle"></div>'+
+        '<div class="modal-title">'+
+          '✏️ Editar Holerite — '+MS[S.month]+'/'+S.year+
+          '<button class="icon-btn" id="btn-close-m">×</button>'+
+        '</div>'+
+
+        '<div style="background:#eff6ff;border-radius:8px;padding:9px 12px;margin-bottom:14px;font-size:12px;color:#1e40af">'+
+          '📅 Os valores são salvos por mês. Altere o mês na barra superior para editar outros períodos.'+
+        '</div>'+
+
+        '<div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">IDENTIFICAÇÃO</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Nome do funcionário</label><input type="text" id="h-nome" value="'+esc(h.nome||'')+'"/></div>'+
+          '<div class="form-group"><label>Cargo / Função</label><input type="text" id="h-cargo-nome" value="'+esc(h.cargo_nome||'')+'"/></div>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:14px"><label>Empresa</label><input type="text" id="h-empresa" value="'+esc(h.empresa||'')+'"/></div>'+
+
+        '<div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">VENCIMENTOS</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Salário Base (R$)</label><input type="number" id="h-salBase" step="0.01" value="'+fv('salBase')+'"/></div>'+
+          '<div class="form-group"><label>Cargo / Adicional (R$)</label><input type="number" id="h-cargo" step="0.01" value="'+fv('cargo')+'"/></div>'+
+        '</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Outros Vencimentos (R$)</label><input type="number" id="h-outrosVenc" step="0.01" value="'+fv('outrosVenc')+'"/></div>'+
+          '<div class="form-group"><label>Arredondamento Venc. (R$)</label><input type="number" id="h-arredVenc" step="0.01" value="'+fv('arredVenc')+'"/></div>'+
+        '</div>'+
+
+        '<div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 10px">DESCONTOS</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>INSS (R$)</label><input type="number" id="h-inss" step="0.01" value="'+fv('inss')+'"/></div>'+
+          '<div class="form-group"><label>Vale Transporte — desc. (R$)</label><input type="number" id="h-vt" step="0.01" value="'+fv('vt')+'"/></div>'+
+        '</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Vale Alimentação — desc. (R$)</label><input type="number" id="h-va" step="0.01" value="'+fv('va')+'"/></div>'+
+          '<div class="form-group"><label>IRRF (R$)</label><input type="number" id="h-irrf" step="0.01" value="'+fv('irrf')+'"/></div>'+
+        '</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Arredondamento Desc. (R$)</label><input type="number" id="h-arredDesc" step="0.01" value="'+fv('arredDesc')+'"/></div>'+
+        '</div>'+
+
+        '<div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 10px">COMPLEMENTARES</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>FGTS depositado (R$)</label><input type="number" id="h-fgts" step="0.01" value="'+fv('fgts')+'"/></div>'+
+          '<div class="form-group"><label>Base cálculo IRRF (R$)</label><input type="number" id="h-baseIRRF" step="0.01" value="'+fv('baseIRRF')+'"/></div>'+
+        '</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Alíquota IRRF (%)</label><input type="number" id="h-aliqIRRF" step="0.5" min="0" max="27.5" value="'+(h.aliqIRRF||0)+'"/></div>'+
+          '<div class="form-group"><label>VA benefício (R$)</label><input type="number" id="h-benefVA" step="0.01" value="'+fv('benefVA')+'"/></div>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:18px">'+
+          '<label>Observação / Notas</label>'+
+          '<input type="text" id="h-obs" value="'+esc(h.obs||'')+'"/>'+
+        '</div>'+
+
+        '<div id="hol-preview" style="background:#f9fafb;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">'+
+          '<span>Calculando...</span>'+
+        '</div>'+
+
+        '<div style="display:flex;gap:10px">'+
+          '<button type="button" class="btn btn-outline" style="flex:1" id="btn-cancel-hol">Cancelar</button>'+
+          '<button type="button" class="btn btn-primary" style="flex:2" id="btn-save-hol">💾 Salvar holerite</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  function closeMd(){ge('modal-container').innerHTML='';}
+  ge('btn-close-m').onclick=closeMd;
+  ge('btn-cancel-hol').onclick=closeMd;
+  ge('modal-ov').onclick=function(e){if(e.target===ge('modal-ov'))closeMd();};
+
+  // Live preview
+  function updatePreview(){
+    var sb=parseFloat(ge('h-salBase').value)||0;
+    var cg=parseFloat(ge('h-cargo').value)||0;
+    var ov=parseFloat(ge('h-outrosVenc').value)||0;
+    var av=parseFloat(ge('h-arredVenc').value)||0;
+    var ins=parseFloat(ge('h-inss').value)||0;
+    var vts=parseFloat(ge('h-vt').value)||0;
+    var vas=parseFloat(ge('h-va').value)||0;
+    var irf=parseFloat(ge('h-irrf').value)||0;
+    var ard=parseFloat(ge('h-arredDesc').value)||0;
+    var bruto=sb+cg+ov+av;
+    var desc=ins+vts+vas+irf+ard;
+    var liq=bruto-desc;
+    ge('hol-preview').innerHTML=
+      '<span>Bruto: <strong>'+fmtBRL(bruto)+'</strong></span>'+
+      '<span>Descontos: <strong class="red">-'+fmtBRL(desc)+'</strong></span>'+
+      '<span>Líquido: <strong class="green">'+fmtBRL(liq)+'</strong></span>';
+  }
+  ['h-salBase','h-cargo','h-outrosVenc','h-arredVenc','h-inss','h-vt','h-va','h-irrf','h-arredDesc'].forEach(function(id){
+    var el2=ge(id);if(el2)el2.addEventListener('input',updatePreview);
+  });
+  updatePreview();
+
+  ge('btn-save-hol').onclick=function(){
+    setHolerite({
+      nome:ge('h-nome').value.trim(),
+      cargo_nome:ge('h-cargo-nome').value.trim(),
+      empresa:ge('h-empresa').value.trim(),
+      salBase:  parseFloat(ge('h-salBase').value)||0,
+      cargo:    parseFloat(ge('h-cargo').value)||0,
+      outrosVenc:parseFloat(ge('h-outrosVenc').value)||0,
+      arredVenc: parseFloat(ge('h-arredVenc').value)||0,
+      inss:     parseFloat(ge('h-inss').value)||0,
+      vt:       parseFloat(ge('h-vt').value)||0,
+      va:       parseFloat(ge('h-va').value)||0,
+      irrf:     parseFloat(ge('h-irrf').value)||0,
+      arredDesc:parseFloat(ge('h-arredDesc').value)||0,
+      fgts:     parseFloat(ge('h-fgts').value)||0,
+      baseIRRF: parseFloat(ge('h-baseIRRF').value)||0,
+      aliqIRRF: parseFloat(ge('h-aliqIRRF').value)||0,
+      benefVA:  parseFloat(ge('h-benefVA').value)||0,
+      obs:      ge('h-obs').value,
+    });
+    closeMd();
+    renderPage();
+  };
+}
+
+// ─── ICON PICKER ─────────────────────────────────────────────────────────────
+function pickIcon(icon){
+  var inp=ge('cat-icon');
+  var prev=ge('cat-icon-preview');
+  if(inp){inp.value=icon;}
+  if(prev){prev.textContent=icon;}
+  document.querySelectorAll('.icon-opt.selected').forEach(function(el){el.classList.remove('selected');});
+  var sel=ge('ic-'+icon);
+  if(sel)sel.classList.add('selected');
+}
+
+
+// ─── CSV IMPORT ────────────────────────────────────────────────────────────────
+function downloadCSVTemplate(){
+  var header='data,descricao,valor,tipo,categoria,pessoa,cartao,parcelas,observacao';
+  var cards4=getCards();
+  var cardEx=cards4.length>0?(cards4[0].name||getBankById(cards4[0].bank).name):'C6 Carbon';
+  var ex=[
+    '01/06/2026,Supermercado,350.00,despesa,Alimentação,Pessoa 1,,1,Débito',
+    '01/06/2026,Salário,3000.00,receita,Salário CLT,Pessoa 1,,1,',
+    '05/06/2026,Netflix,55.90,despesa,Assinaturas,Família,'+cardEx+',1,Fatura cartão',
+    '10/06/2026,Notebook Samsung,4800.00,despesa,Tecnologia,Pessoa 1,'+cardEx+',12,Parcelado',
+    '15/06/2026,Energia Light,280.00,despesa,Energia e Gás,Família,,1,',
+  ];
+  var csv=header+'\n'+ex.join('\n');
+  var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download='modelo-lancamentos.csv';
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+function parseDateBR(s){
+  s=(s||'').trim();
+  if(s.indexOf('/')>=0){
+    var p=s.split('/');
+    if(p.length===3) return p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0');
+  }
+  return s;
+}
+
+function parseCSVAmount(s){
+  s=(s||'').trim().replace(/[R$\s]/g,'').replace(/\./g,'').replace(',','.');
+  return parseFloat(s)||0;
+}
+
+function findCatByName(name,type){
+  if(!name) return '';
+  var n=normalizeStr(name);
+  var found=getCats().find(function(c){return c.type===type&&normalizeStr(c.name)===n;});
+  return found?found.id:'';
+}
+
+function parseCSVFile(text){
+  var lines=text.replace(/\r/g,'').split('\n').filter(function(l){return l.trim();});
+  if(lines.length<2) return [];
+  var sep=lines[0].indexOf(';')>=0?';':',';
+  var headers=lines[0].split(sep).map(function(h){return h.trim().toLowerCase().replace(/["\']/g,'');});
+  var rows=[];
+  for(var i=1;i<lines.length;i++){
+    var vals=lines[i].split(sep).map(function(v){return v.trim().replace(/^["\']|["\']$/g,'');});
+    var row={};
+    headers.forEach(function(h,j){row[h]=vals[j]||'';});
+    rows.push(row);
+  }
+  return rows;
+}
+
+function openCSVImportModal(){
+  ge('modal-container').innerHTML=
+    '<div class="modal-overlay" id="modal-ov">'+
+      '<div class="modal-box">'+
+        '<div class="modal-handle"></div>'+
+        '<div class="modal-title">📥 Importar CSV <button class="icon-btn" id="btn-close-m">×</button></div>'+
+        '<div style="background:#eff6ff;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px;color:#1e40af">'+
+          '<strong>Como usar:</strong><br>'+
+          '1. Baixe o modelo CSV<br>'+
+          '2. Preencha no Google Sheets ou Excel<br>'+
+          '3. Exporte como CSV e importe aqui<br>'+
+          '<strong>Parcelas:</strong> coloque 12 no campo "parcelas" para gerar 12 meses automaticamente'+
+        '</div>'+
+        '<div style="display:flex;gap:8px;margin-bottom:14px">'+
+          '<button class="btn btn-outline" style="flex:1" id="btn-dl-template">⬇️ Baixar modelo CSV</button>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:14px">'+
+          '<label>Selecionar arquivo CSV</label>'+
+          '<input type="file" id="csv-file-input" accept=".csv,.txt" style="border:1px solid var(--border);border-radius:8px;padding:8px;width:100%;font-family:inherit;background:var(--card);color:var(--text)"/>'+
+        '</div>'+
+        '<div id="csv-preview" style="display:none">'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
+            '<div style="font-size:13px;font-weight:600" id="csv-summary"></div>'+
+            '<button class="btn btn-outline btn-sm" id="btn-copy-csv">📋 Copiar tabela</button>'+
+          '</div>'+
+          '<div style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;font-size:12px" id="csv-table"></div>'+
+          '<div style="margin-top:12px;display:flex;gap:8px">'+
+            '<button class="btn btn-outline" style="flex:1" id="btn-cancel-csv">Cancelar</button>'+
+            '<button class="btn btn-primary" style="flex:2" id="btn-confirm-csv">✅ Confirmar importação</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  function closeMd(){ge('modal-container').innerHTML='';}
+  ge('btn-close-m').onclick=closeMd;
+  ge('modal-ov').onclick=function(e){if(e.target===ge('modal-ov'))closeMd();};
+  ge('btn-dl-template').onclick=downloadCSVTemplate;
+
+  var csvRows=[];
+
+  ge('csv-file-input').addEventListener('change',function(e){
+    var file=e.target.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        // Detect encoding: try UTF-8 first, fallback to Windows-1252 (Excel default)
+        var buffer=ev.target.result;
+        var text;
+        try{
+          var bytes=new Uint8Array(buffer);
+          // Check for UTF-8 BOM
+          if(bytes[0]===0xEF&&bytes[1]===0xBB&&bytes[2]===0xBF){
+            text=new TextDecoder('utf-8').decode(buffer);
+          } else {
+            var utf8=new TextDecoder('utf-8').decode(buffer);
+            // If contains replacement char (U+FFFD), it's not valid UTF-8
+            text=utf8.indexOf('�')>=0?new TextDecoder('windows-1252').decode(buffer):utf8;
+          }
+        }catch(e){
+          text=new TextDecoder('windows-1252').decode(buffer);
+        }
+        var rows=parseCSVFile(text);
+        if(!rows.length){alert('Arquivo vazio ou formato inválido.');return;}
+
+        // Build preview transactions
+        csvRows=[];
+        // Build card lookup map by name
+        var cardMap={};
+        getCards().forEach(function(card){
+          var b=getBankById(card.bank);
+          var names=[
+            (card.name||'').toLowerCase(),
+            b.name.toLowerCase(),
+            (card.lastDigits||'')
+          ];
+          names.forEach(function(n){if(n)cardMap[n]=card.id;});
+        });
+
+        function findCardId(name){
+          if(!name)return '';
+          var n=normalizeStr(name);
+          // Try normalized map
+          var normMap={};
+          Object.keys(cardMap).forEach(function(k){normMap[normalizeStr(k)]=cardMap[k];});
+          if(normMap[n])return normMap[n];
+          // partial match
+          var found=Object.keys(normMap).find(function(k){return k.indexOf(n)>=0||n.indexOf(k)>=0;});
+          return found?normMap[found]:'';
+        }
+
+        rows.forEach(function(row){
+          var tipo=(row.tipo||row.type||'despesa').toLowerCase().indexOf('rec')>=0?'income':'expense';
+          var amount=parseCSVAmount(row.valor||row.value||row.amount||'0');
+          var date=parseDateBR(row.data||row.date||today());
+          var parcelas=Math.max(1,parseInt(row.parcelas||row.installments||'1')||1);
+          var catId=findCatByName(row.categoria||row.category||'',tipo);
+          // Match person name ignoring accents (CSV encoding issues)
+          var personRaw=(row.pessoa||row.person||'').trim();
+          var configPersons=getPersons().filter(function(p){return p;});
+          var person=configPersons.find(function(p){
+            return normalizeStr(p)===normalizeStr(personRaw);
+          })||personRaw||configPersons[0]||'';
+          var desc=(row.descricao||row.description||row.desc||'').trim();
+          var notes=(row.observacao||row.notes||'').trim();
+          var cardId=tipo==='expense'?findCardId(row.cartao||row.card||row.cartão||''):'';
+
+          if(!amount||!date)return;
+
+          if(parcelas===1){
+            csvRows.push({id:uid(),date:date,desc:desc,amount:amount,type:tipo,cat:catId,person:person,notes:notes,cardId:cardId});
+          } else {
+            var baseDate=new Date(date+'T00:00:00');
+            for(var i=0;i<parcelas;i++){
+              var m=baseDate.getMonth()+i,y=baseDate.getFullYear();
+              while(m>11){m-=12;y++;}
+              var ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(baseDate.getDate()).padStart(2,'0');
+              csvRows.push({id:uid(),date:ds,desc:desc+(desc?' — ':'')+(i+1)+'/'+parcelas,amount:amount,type:tipo,cat:catId,person:person,notes:notes,cardId:cardId});
+            }
+          }
+        });
+
+        // Show preview
+        var totalTx=csvRows.length;
+        var totalInc=csvRows.filter(function(t){return t.type==='income';}).reduce(function(a,b){return a+b.amount;},0);
+        var totalExp=csvRows.filter(function(t){return t.type==='expense';}).reduce(function(a,b){return a+b.amount;},0);
+        ge('csv-summary').innerHTML=
+          '<span style="color:var(--text)">'+totalTx+' lançamentos</span> · '+
+          '<span class="green">Receitas: '+fmtBRL(totalInc)+'</span> · '+
+          '<span class="red">Despesas: '+fmtBRL(totalExp)+'</span>';
+
+        var cardMapRev={};getCards().forEach(function(cd){cardMapRev[cd.id]=cd.name||getBankById(cd.bank).name;});
+        var preview='<table style="width:100%;border-collapse:collapse">'+
+          '<tr style="background:var(--bg)">'+
+          '<th style="padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)">Data</th>'+
+          '<th style="padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)">Descrição</th>'+
+          '<th style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border)">Valor</th>'+
+          '<th style="padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)">Cartão</th>'+
+          '<th style="padding:6px 8px;text-align:center;border-bottom:1px solid var(--border)">Tipo</th></tr>';
+        csvRows.slice(0,20).forEach(function(t){
+          var cardName=t.cardId?('💳 '+esc(cardMapRev[t.cardId]||'')):'';
+          preview+='<tr><td style="padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap">'+dateLabel(t.date)+'</td>'+
+            '<td style="padding:5px 8px;border-bottom:1px solid var(--border);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.desc||'—')+'</td>'+
+            '<td style="padding:5px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;color:'+(t.type==='income'?'var(--green)':'var(--red)')+'">'+ fmtBRL(t.amount)+'</td>'+
+            '<td style="padding:5px 8px;border-bottom:1px solid var(--border);font-size:11px;color:var(--muted)">'+cardName+'</td>'+
+            '<td style="padding:5px 8px;text-align:center;border-bottom:1px solid var(--border)">'+(t.type==='income'?'📥':'📤')+'</td></tr>';
+        });
+        if(csvRows.length>20) preview+='<tr><td colspan="4" style="padding:6px 8px;color:var(--muted);text-align:center">... e mais '+(csvRows.length-20)+' lançamentos</td></tr>';
+        preview+='</table>';
+        ge('csv-table').innerHTML=preview;
+        ge('csv-preview').style.display='block';
+
+        // Copy table to clipboard as TSV (pasteable in Google Sheets/Excel)
+        ge('btn-copy-csv').onclick=function(){
+          var header=['Data','Descrição','Valor','Tipo','Cartão','Pessoa','Categoria'];
+          var rows2=csvRows.map(function(t){
+            var cardName=t.cardId?(cardMapRev[t.cardId]||''):'';
+            var cm2=buildCatMap();
+            var catName=cm2[t.cat]?cm2[t.cat].name:'';
+            return [
+              dateLabel(t.date),
+              t.desc||'',
+              t.amount.toFixed(2).replace('.',','),
+              t.type==='income'?'Receita':'Despesa',
+              cardName,
+              t.person||'',
+              catName
+            ].join('\t');
+          });
+          var tsv=header.join('\t')+'\n'+rows2.join('\n');
+          navigator.clipboard.writeText(tsv).then(function(){
+            var btn=ge('btn-copy-csv');
+            btn.textContent='✅ Copiado!';
+            setTimeout(function(){btn.textContent='📋 Copiar tabela';},2000);
+          }).catch(function(){
+            // Fallback
+            var ta=document.createElement('textarea');
+            ta.value=tsv;ta.style.position='fixed';ta.style.opacity='0';
+            document.body.appendChild(ta);ta.select();document.execCommand('copy');
+            document.body.removeChild(ta);
+            var btn=ge('btn-copy-csv');
+            btn.textContent='✅ Copiado!';
+            setTimeout(function(){btn.textContent='📋 Copiar tabela';},2000);
+          });
+        };
+
+        ge('btn-cancel-csv').onclick=closeMd;
+        ge('btn-confirm-csv').onclick=function(){
+          var txs=getTx();
+          csvRows.forEach(function(t){txs.push(t);});
+          setTx(txs);
+          closeMd();renderPage();
+          alert('✅ '+csvRows.length+' lançamentos importados com sucesso!');
+        };
+      }catch(err){alert('Erro ao ler o arquivo: '+err.message);}
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+
+// ─── CARD EDIT MODAL ─────────────────────────────────────────────────────────
+function openEditCardModal(cardId){
+  var card=getCards().find(function(c){return c.id===cardId;});
+  if(!card)return;
+  var bankOpts=BANKS.map(function(b){return '<option value="'+b.id+'"'+(b.id===card.bank?' selected':'')+'>'+b.icon+' '+esc(b.name)+'</option>';}).join('');
+  ge('modal-container').innerHTML=
+    '<div class="modal-overlay" id="modal-ov">'+
+      '<div class="modal-box" onclick="event.stopPropagation()" style="max-width:400px">'+
+        '<div class="modal-handle"></div>'+
+        '<div class="modal-title">✏️ Editar cartão <button class="icon-btn" id="btn-close-m">×</button></div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Banco</label><select id="ec-bank">'+bankOpts+'</select></div>'+
+          '<div class="form-group"><label>Apelido</label><input id="ec-name" value="'+esc(card.name||'')+'"/></div>'+
+        '</div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>4 últimos dígitos</label><input id="ec-digits" maxlength="4" value="'+esc(card.lastDigits||'')+'"/></div>'+
+          '<div class="form-group"><label>Limite (R$)</label><input type="number" id="ec-limit" value="'+(card.limit||0)+'"/></div>'+
+        '</div>'+
+        '<div style="display:flex;gap:10px;margin-top:6px">'+
+          '<button type="button" class="btn btn-outline" style="flex:1" id="btn-cancel-ec">Cancelar</button>'+
+          '<button type="button" class="btn btn-primary" style="flex:2" id="btn-save-ec">Salvar</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  function closeMd(){ge('modal-container').innerHTML='';}
+  ge('btn-close-m').onclick=closeMd;
+  ge('btn-cancel-ec').onclick=closeMd;
+  ge('modal-ov').onclick=function(e){if(e.target===ge('modal-ov'))closeMd();};
+  ge('btn-save-ec').onclick=function(){
+    var cards=getCards();
+    var idx=cards.findIndex(function(c){return c.id===cardId;});
+    if(idx>=0){
+      cards[idx]={id:cardId,bank:ge('ec-bank').value,name:ge('ec-name').value.trim(),
+        lastDigits:ge('ec-digits').value.trim(),limit:parseFloat(ge('ec-limit').value)||0};
+      setCards(cards);
+    }
+    closeMd();renderPage();
+  };
+}
+
+// ─── USER MANAGEMENT ────────────────────────────────────────────────────────────
+function removeUser(id){
+  var u=getUsers().find(function(u){return u.id===id;});
+  if(!u)return;
+  if(!confirm('Remover acesso de "'+u.username+'"?'))return;
+  setUsers(getUsers().filter(function(u){return u.id!==id;}));
+  renderPage();
+}
+
+// ─── DELETE ACTIONS ───────────────────────────────────────────────────────────
+function deleteMeta(id){if(!confirm('Excluir esta meta?'))return;setMetas(getMetas().filter(function(m){return m.id!==id;}));renderPage();}
+function deleteParcela(id){
+  if(!confirm('Excluir esta parcela? Os lançamentos gerados também serão removidos.'))return;
+  removerTransacoesParcela(id);
+  setParcelas(getParcelas().filter(function(p){return p.id!==id;}));
+  renderPage();
+}
+
+// ─── INSTALLMENT HELPERS ─────────────────────────────────────────────────────
+function getInstallmentBase(desc){
+  var m=(desc||'').match(/^(.+?)\s*[—\-]\s*\d+\/\d+$/);
+  return m?m[1].trim():null;
+}
+
+function getInstallmentSiblings(tx,includeself){
+  var all=getTx();
+  var siblings=[];
+  if(tx.parcelaId){
+    siblings=all.filter(function(t){return t.parcelaId===tx.parcelaId&&(includeself||t.id!==tx.id);});
+  } else {
+    var base=getInstallmentBase(tx.desc);
+    if(base){
+      siblings=all.filter(function(t){
+        return (includeself||t.id!==tx.id)&&getInstallmentBase(t.desc)===base&&t.type===tx.type;
+      });
+    }
+  }
+  return siblings;
+}
+
+function deleteTx(id){
+  var tx=getTx().find(function(t){return t.id===id;});
+  if(!tx){return;}
+  var siblings=getInstallmentSiblings(tx,false);
+  if(siblings.length>0){
+    var total=siblings.length+1;
+    var choice=confirm(
+      'Este lançamento faz parte de '+total+' parcelas.\n\n'+
+      'OK = Excluir TODAS as '+total+' parcelas\n'+
+      'Cancelar = Excluir somente esta'
+    );
+    if(choice===true){
+      var idsToDelete=[id].concat(siblings.map(function(s){return s.id;}));
+      setTx(getTx().filter(function(t){return idsToDelete.indexOf(t.id)<0;}));
+    } else {
+      setTx(getTx().filter(function(t){return t.id!==id;}));
+    }
+  } else {
+    if(!confirm('Excluir este lançamento?'))return;
+    setTx(getTx().filter(function(t){return t.id!==id;}));
+  }
+  renderPage();
+}
+
+function openEditTxModal(txId){
+  var t=getTx().find(function(x){return x.id===txId;});
+  if(!t)return;
+  var cm=buildCatMap();
+  rebuildPersonMaps();
+  var validPersons=PERSONS.filter(function(p){return p;});
+  var catOpts='<option value="">Selecionar...</option>';
+  getCats().filter(function(c){return c.type===t.type;}).forEach(function(c){
+    catOpts+='<option value="'+c.id+'"'+(t.cat===c.id?' selected':'')+'>'+c.icon+' '+esc(c.name)+'</option>';
+  });
+  var personBtns='';
+  validPersons.forEach(function(p,vi){
+    var idx=PERSONS.indexOf(p);
+    var optKey=OPT_KEYS[idx]||'active-familia';
+    var cls='person-opt'+(t.person===p?' '+optKey:'');
+    personBtns+='<button type="button" class="'+cls+'" data-p="'+vi+'" id="epbtn-'+vi+'">'+esc(p)+'</button>';
+  });
+  var cardSel=getCards().length>0&&t.type==='expense'?
+    '<div class="form-group" style="margin-bottom:12px"><label>Cartão</label><select id="etx-card"><option value="">Dinheiro / Débito</option>'+
+    getCards().map(function(card){var b=getBankById(card.bank);return '<option value="'+card.id+'"'+(t.cardId===card.id?' selected':'')+'>'+b.icon+' '+esc(card.name||b.name)+'</option>';}).join('')+
+    '</select></div>':'';
+
+  ge('modal-container').innerHTML=
+    '<div class="modal-overlay" id="modal-ov">'+
+      '<div class="modal-box">'+
+        '<div class="modal-handle"></div>'+
+        '<div class="modal-title">✏️ Editar lançamento <button class="icon-btn" id="btn-close-m">×</button></div>'+
+        '<div class="type-tabs">'+
+          '<button type="button" class="type-tab expense'+(t.type==='expense'?' active':'')+'" disabled style="opacity:.5">📤 Despesa</button>'+
+          '<button type="button" class="type-tab income'+(t.type==='income'?' active':'')+'" disabled style="opacity:.5">📥 Receita</button>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:10px"><label>Pessoa</label><div id="eps-wrap" class="person-selector">'+personBtns+'</div></div>'+
+        '<div class="form-row">'+
+          '<div class="form-group"><label>Data</label><input type="date" id="etx-date" value="'+t.date+'"/></div>'+
+          '<div class="form-group"><label>Valor (R$)</label><input type="text" id="etx-val" value="'+t.amount.toFixed(2).replace('.',',')+'"/></div>'+
+        '</div>'+
+        '<div class="form-group" style="margin-bottom:12px"><label>Descrição</label><input id="etx-desc" value="'+esc(t.desc||'')+'" placeholder="Opcional..."/></div>'+
+        '<div class="form-group" style="margin-bottom:12px"><label>Categoria</label><select id="etx-cat">'+catOpts+'</select></div>'+
+        cardSel+
+        '<div class="form-group" style="margin-bottom:18px"><label>Observação</label><input id="etx-notes" value="'+esc(t.notes||'')+'"/></div>'+
+        '<div style="display:flex;gap:10px">'+
+          '<button type="button" class="btn btn-sm" style="background:var(--red);color:#fff;border:none" id="btn-del-etx">🗑️ Excluir</button>'+
+          '<div style="flex:1"></div>'+
+          '<button type="button" class="btn btn-outline" id="btn-cancel-etx">Cancelar</button>'+
+          '<button type="button" class="btn btn-primary" id="btn-save-etx">💾 Salvar</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  function closeMd(){ge('modal-container').innerHTML='';}
+  ge('btn-close-m').onclick=closeMd;
+  ge('btn-cancel-etx').onclick=closeMd;
+  ge('modal-ov').onclick=function(e){if(e.target===ge('modal-ov'))closeMd();};
+
+  // Person selection
+  var epsWrap=ge('eps-wrap');
+  var epPerson=t.person||validPersons[0];
+  if(epsWrap){
+    var evpArr=validPersons;
+    epsWrap.addEventListener('click',function(e){
+      var btn=e.target.closest('button[data-p]');
+      if(!btn)return;
+      var vi=parseInt(btn.getAttribute('data-p'),10);
+      epPerson=evpArr[vi]||evpArr[0];
+      epsWrap.querySelectorAll('button[data-p]').forEach(function(b){
+        var bidx=parseInt(b.getAttribute('data-p'),10);
+        var pidx=PERSONS.indexOf(evpArr[bidx]);
+        var ck=OPT_KEYS[pidx]||'active-familia';
+        b.className='person-opt'+(bidx===vi?' '+ck:'');
+      });
+    });
+  }
+
+  // Currency mask
+  var evalInput=ge('etx-val');
+  if(evalInput){
+    evalInput.addEventListener('input',function(){
+      var raw=this.value.replace(/\D/g,'');
+      if(!raw){this.value='';return;}
+      var num=(parseInt(raw,10)/100).toFixed(2);
+      this.value=num.replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    });
+  }
+
+  ge('btn-del-etx').onclick=function(){
+    closeMd();
+    deleteTx(txId);
+  };
+
+  ge('btn-save-etx').onclick=function(){
+    var rawVal=(ge('etx-val').value||'').replace(/\./g,'').replace(',','.');
+    var amount=parseFloat(rawVal);
+    var date=ge('etx-date').value;
+    if(!date||!amount||amount<=0){alert('Preencha data e valor.');return;}
+    var cardEl=ge('etx-card');
+    var newCat=ge('etx-cat').value;
+    var newDesc=ge('etx-desc').value.trim();
+    var newNotes=ge('etx-notes').value;
+
+    var catChanged=newCat&&newCat!==t.cat;
+    var personChanged=epPerson&&epPerson!==t.person;
+    var siblings=getInstallmentSiblings(t,false);
+    var cm4=buildCatMap();
+
+    var updateCat=false;   // update category on siblings
+    var updatePerson=false; // update person on siblings
+
+    if(siblings.length>0){
+      var total=siblings.length+1;
+
+      // Ask about category if changed
+      if(catChanged){
+        updateCat=confirm(
+          '📂 Categoria alterada.\n'+
+          'Aplicar "'+(cm4[newCat]?cm4[newCat].name:'')+'" nas outras '+(total-1)+' parcelas?\n\n'+
+          'OK = Atualizar todas  |  Cancelar = Só esta'
+        );
+      } else if(!t.cat){
+        // Has no category - offer to set for all siblings without category too
+        var siblingsNoCat=siblings.filter(function(s){return !s.cat;});
+        if(newCat&&siblingsNoCat.length>0){
+          updateCat=confirm(
+            '📂 '+siblingsNoCat.length+' parcelas estão sem categoria.\n'+
+            'Aplicar "'+(cm4[newCat]?cm4[newCat].name:'')+'" em todas?\n\n'+
+            'OK = Atualizar todas  |  Cancelar = Só esta'
+          );
+        }
+      }
+
+      // Ask about person if changed
+      if(personChanged){
+        updatePerson=confirm(
+          '👤 Pessoa alterada para "'+esc(epPerson)+'".\n'+
+          'Aplicar nas outras '+(total-1)+' parcelas?\n\n'+
+          'OK = Atualizar todas  |  Cancelar = Só esta'
+        );
+      } else if(!t.person){
+        var siblingsNoPerson=siblings.filter(function(s){return !s.person;});
+        if(epPerson&&siblingsNoPerson.length>0){
+          updatePerson=confirm(
+            '👤 '+siblingsNoPerson.length+' parcelas estão sem pessoa.\n'+
+            'Aplicar "'+esc(epPerson)+'" em todas?\n\n'+
+            'OK = Atualizar todas  |  Cancelar = Só esta'
+          );
+        }
+      }
+    } else {
+      // No parcel siblings - check by description pattern for no-category/no-person transactions
+      if(catChanged||personChanged){
+        var base=getInstallmentBase(newDesc||t.desc);
+        if(base){
+          var relatedNeedUpdate=getTx().filter(function(x){
+            return x.id!==txId&&getInstallmentBase(x.desc||'')===base&&x.type===t.type&&
+                   ((!x.cat&&newCat)||(!x.person&&epPerson));
+          });
+          if(relatedNeedUpdate.length>0){
+            var msg='Encontrei '+relatedNeedUpdate.length+' lançamentos relacionados:';
+            if(catChanged&&!t.cat) msg+='\n• Sem categoria → "'+(cm4[newCat]?cm4[newCat].name:'')+'"';
+            if(personChanged&&!t.person) msg+='\n• Sem pessoa → "'+esc(epPerson)+'"';
+            msg+='\n\nOK = Atualizar todos  |  Cancelar = Só este';
+            if(confirm(msg)){updateCat=catChanged;updatePerson=personChanged;}
+          }
+        }
+      }
+    }
+
+    var updatedTx={id:txId,date:date,desc:newDesc,amount:amount,type:t.type,
+      cat:newCat,person:epPerson,notes:newNotes,
+      cardId:cardEl?cardEl.value:(t.cardId||'')};
+
+    var txList=getTx().map(function(x){
+      if(x.id===txId) return updatedTx;
+      var isSibling=siblings.some(function(s){return s.id===x.id;});
+      if(!isSibling) return x;
+      var updated=Object.assign({},x);
+      if(updateCat) updated.cat=newCat;
+      if(updatePerson) updated.person=epPerson;
+      return updated;
+    });
+    setTx(txList);
+    closeMd();renderPage();
+  };
+}
+function deleteCategory(id){if(!confirm('Excluir categoria?'))return;setCats(getCats().filter(function(c){return c.id!==id;}));renderPage();}
+function deleteInvestment(id){if(!confirm('Excluir investimento?'))return;setInv(getInv().filter(function(i){return i.id!==id;}));renderPage();}
+
+// ─── EXPORT / IMPORT ─────────────────────────────────────────────────────────
+function doExport(){
+  var data={version:2,exportedAt:new Date().toISOString(),transactions:getTx(),categories:getCats(),investments:getInv()};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  var dt=new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+  a.href=url;a.download='controle-financeiro-'+dt+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+// ─── PAGE EVENTS ─────────────────────────────────────────────────────────────
+function attachPageEvents(){
+  // Transactions
+  var ts=ge('tx-search');
+  if(ts)ts.oninput=function(){S.search=this.value;renderPage();};
+  var bocv=ge('btn-open-csv');
+  if(bocv)bocv.onclick=openCSVImportModal;
+
+  // Wire delete buttons (prevent click bubbling to row)
+  getTx().forEach(function(t){
+    var delBtn=ge('del-tx-'+t.id);
+    if(delBtn)delBtn.onclick=function(e){e.stopPropagation();deleteTx(t.id);};
+    var row=ge('trow-'+t.id);
+    if(row)row.onclick=function(e){if(!e.target.closest('.icon-btn'))openEditTxModal(t.id);};
+  });
+  var fca=ge('fc-all'),fci=ge('fc-income'),fce=ge('fc-expense');
+  if(fca)fca.onclick=function(){S.filter='all';renderPage();};
+  if(fci)fci.onclick=function(){S.filter='income';renderPage();};
+  if(fce)fce.onclick=function(){S.filter='expense';renderPage();};
+  // Person filter chips - wire dynamically shown buttons
+  var pfAll=ge('pf-all');
+  if(pfAll)pfAll.onclick=function(){S.personFilter='all';renderPage();};
+  PERSONS.filter(function(p){return p;}).forEach(function(p){
+    var btn=ge('pf-'+p);
+    if(btn)btn.onclick=function(){S.personFilter=p;renderPage();};
+  });
+  // Report tabs handled in investments section above
+  // Report person filter chips
+  var repPersonAll=ge('rp-person-all');
+  if(repPersonAll)repPersonAll.onclick=function(){S.repPerson='all';renderPage();};
+  PERSONS.filter(function(p){return p;}).forEach(function(p,i){
+    var btn=ge('rp-person-'+PERSONS.indexOf(p));
+    if(btn)btn.onclick=function(){S.repPerson=p;renderPage();};
+  });
+  // Categories
+  var ce2=ge('cat-exp'),ci=ge('cat-inc'),bac=ge('btn-add-cat');
+  if(ce2)ce2.onclick=function(){S.catTab='expense';renderPage();};
+  if(ci)ci.onclick=function(){S.catTab='income';renderPage();};
+  var cico=ge('cat-icon');
+  if(cico)cico.oninput=function(){var p=ge('cat-icon-preview');if(p)p.textContent=this.value||'📦';};
+  // Build icon picker grid dynamically to avoid onclick in strings
+  var ipg=ge('icon-picker-grid');
+  if(ipg){
+    ICON_LIST.forEach(function(ic){
+      var d=document.createElement('div');
+      d.className='icon-opt';d.textContent=ic;
+      d.onclick=function(){pickIcon(ic);};
+      ipg.appendChild(d);
+    });
+  }
+  if(bac)bac.onclick=function(){
+    var name=ge('cat-name').value.trim();
+    if(!name){alert('Digite o nome da categoria.');return;}
+    var cats=getCats();cats.push({id:uid(),name:name,type:ge('cat-type').value,color:ge('cat-color').value,icon:ge('cat-icon').value||'📦'});
+    setCats(cats);renderPage();
+  };
+  // Investments
+  var bai=ge('btn-add-inv');
+  if(bai)bai.onclick=openAddInvModal;
+  // Holerite edit
+  var beh=ge('btn-edit-holerite');
+  if(beh)beh.onclick=openEditHoleriteModal;
+
+  // Cartões
+  var bac2=ge('btn-add-card');
+  if(bac2)bac2.onclick=function(){
+    var bank=ge('nc-bank').value;
+    var name=ge('nc-name').value.trim();
+    var digits=ge('nc-digits').value.trim();
+    var limit=parseFloat(ge('nc-limit').value)||0;
+    var cards=getCards();
+    cards.push({id:uid(),bank:bank,name:name,lastDigits:digits,limit:limit});
+    setCards(cards);renderPage();
+  };
+  // Edit/delete card buttons
+  getCards().forEach(function(card){
+    var ed=ge('edit-card-'+card.id);
+    if(ed)ed.onclick=function(){openEditCardModal(card.id);};
+    var dd=ge('del-card-'+card.id);
+    if(dd)dd.onclick=function(){
+      if(!confirm('Remover cartão?'))return;
+      setCards(getCards().filter(function(c){return c.id!==card.id;}));renderPage();
+    };
+  });
+
+  // Metas
+  var bam=ge('btn-add-meta');
+  if(bam)bam.onclick=function(){
+    var nome=ge('m-nome').value.trim();
+    var valor=parseFloat(ge('m-valor').value);
+    var tipo=ge('m-tipo').value;
+    if(!nome||!valor||valor<=0){alert('Preencha nome e valor.');return;}
+    var metas=getMetas();
+    metas.push({id:uid(),nome:nome,tipo:tipo,valor:valor,cat:ge('m-cat').value});
+    setMetas(metas);renderPage();
+  };
+
+  // Parcelas
+  var bap=ge('btn-add-parcela');
+  if(bap)bap.onclick=function(){
+    var desc=ge('p-desc').value.trim();
+    var amount=parseFloat(ge('p-amount').value);
+    var total=parseInt(ge('p-total').value)||0;
+    var sm=parseInt(ge('p-smonth').value);
+    var sy=parseInt(ge('p-syear').value);
+    if(!desc||!amount||amount<=0||!total||total<1){alert('Preencha todos os campos.');return;}
+    var p={id:uid(),desc:desc,amount:amount,total:total,startMonth:sm,startYear:sy,cat:ge('p-cat').value,person:ge('p-person').value};
+    var parcelas=getParcelas();parcelas.push(p);setParcelas(parcelas);
+    gerarTransacoesParcela(p);
+    alert('✅ '+total+' parcelas geradas em Lançamentos!');
+    renderPage();
+  };
+
+  // Report tabs including anual
+  var rm=ge('rep-monthly'),rc=ge('rep-cats'),rp=ge('rep-person'),re=ge('rep-evo'),ra=ge('rep-anual'),rca=ge('rep-cards');
+  if(rm)rm.onclick=function(){S.repTab='monthly';renderPage();};
+  if(rc)rc.onclick=function(){S.repTab='categories';renderPage();};
+
+  if(re)re.onclick=function(){S.repTab='evolution';renderPage();};
+  if(ra)ra.onclick=function(){S.repTab='anual';renderPage();};
+  if(rca)rca.onclick=function(){S.repTab='cards';renderPage();};
+
+  // Delete meta buttons (delegated)
+  document.querySelectorAll('[id^="del-meta-"]').forEach(function(btn){
+    btn.onclick=function(){deleteMeta(this.id.replace('del-meta-',''));};
+  });
+  // Delete parcela buttons (delegated)
+  document.querySelectorAll('[id^="del-parc-"]').forEach(function(btn){
+    btn.onclick=function(){deleteParcela(this.id.replace('del-parc-',''));};
+  });
+
+  // Dashboard goto metas
+  var dgc=ge('dash-goto-cards');
+  if(dgc)dgc.onclick=function(){S.page='cards';renderPage();};
+  var dgm=ge('dash-goto-metas');
+  if(dgm)dgm.onclick=function(){S.page='metas';renderPage();};
+
+  // Alertas settings
+  // Account settings
+  var bls=ge('btn-logout-settings');
+  if(bls)bls.onclick=doLogout;
+
+  // User management (settings page) - removed (Supabase handles)
+  var bau=ge('btn-add-user');
+
+
+  var bsa=ge('btn-save-alertas');
+  if(bsa)bsa.onclick=function(){
+    var ativo=ge('alerta-ativo')&&ge('alerta-ativo').checked;
+    var pct=parseInt(ge('alerta-pct').value)||80;
+    setAlertas({ativo:ativo,expPct:pct});
+    bsa.textContent='✓ Salvo!';setTimeout(function(){bsa.textContent='Salvar';},1500);
+  };
+  var aatv=ge('alerta-ativo');
+  if(aatv)aatv.onchange=function(){
+    var cur=getAlertas();cur.ativo=this.checked;setAlertas(cur);
+  };
+
+  // Settings page events
+  var td=ge('toggle-dark');
+  if(td){
+    td.onchange=function(){
+      var t=this.checked?'dark':'light';
+      setTheme(t);
+      var lbl=ge('theme-lbl');if(lbl)lbl.textContent=t==='dark'?'Escuro':'Claro';
+      var ico=this.closest('.settings-row').querySelector('span:last-child');
+      if(ico)ico.textContent=t==='dark'?'🌙':'☀️';
+    };
+  }
+  var bst=ge('btn-save-title');
+  if(bst)bst.onclick=function(){
+    var v=(ge('inp-app-title').value||'').trim();
+    if(v){setAppTitle(v);bst.textContent='✓ Salvo!';setTimeout(function(){bst.textContent='Salvar';},1500);}
+  };
+  var bsp=ge('btn-save-persons');
+  if(bsp)bsp.onclick=function(){
+    var names=[0,1,2,3,4].map(function(i){var el2=ge('sp-'+i);return(el2&&el2.value.trim())||getPersons()[i]||'';});
+    setPersons(names);rebuildPersonMaps();updateSidebarNames();
+    bsp.textContent='✓ Pessoas salvas!';setTimeout(function(){bsp.textContent='💾 Salvar pessoas';},1500);
+  };
+  var becfg=ge('btn-export-cfg');
+  if(becfg)becfg.onclick=doExport;
+  var cfgImport=ge('cfg-import-file');
+  if(cfgImport)cfgImport.addEventListener('change',function(e){
+    var file=e.target.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        var data=JSON.parse(ev.target.result);
+        if(!data.transactions||!data.categories||!data.investments){alert('Arquivo inválido.');return;}
+        if(!confirm('Importar '+data.transactions.length+' lançamentos, '+data.categories.length+' categorias e '+data.investments.length+' investimentos? Dados atuais serão substituídos.'))return;
+        setTx(data.transactions);setCats(data.categories);setInv(data.investments);
+        renderPage();alert('✅ Dados importados com sucesso!');
+      }catch(err){alert('Erro ao ler o arquivo JSON.');}
+      e.target.value='';
+    };
+    reader.readAsText(file);
+  });
+  var bra=ge('btn-reset-all');
+  if(bra)bra.onclick=function(){
+    if(!confirm('Atenção! Isso vai apagar TODOS os lançamentos, categorias e investimentos. Tem certeza?'))return;
+    if(!confirm('Confirmação final: apagar tudo mesmo?'))return;
+    setTx([]);setInv([]);setCats(DEFAULT_CATS);setMetas([]);setParcelas([]);
+    renderPage();alert('✅ Todos os dados foram removidos.');
+  };
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+var PAGE_TITLES={dashboard:'Dashboard',transactions:'Lançamentos',reports:'Relatórios',holerite:'Holerite CLT',categories:'Categorias',investments:'Investimentos',cards:'Meus Cartões',metas:'Metas Financeiras',settings:'Configurações'};
+
+function renderPage(){
+  ge('topbar-title').textContent=PAGE_TITLES[S.page]||'';
+  updateSidebarNames();
+  ge('month-text').textContent=MF[S.month].slice(0,3)+'/'+S.year;
+  document.querySelectorAll('.nav-item').forEach(function(n){
+    n.classList.toggle('active',n.getAttribute('data-page')===S.page);
+  });
+  var c=ge('content');
+  if     (S.page==='dashboard')   c.innerHTML=renderDashboard();
+  else if(S.page==='transactions') c.innerHTML=renderTransactions();
+  else if(S.page==='reports')     c.innerHTML=renderReports();
+  else if(S.page==='holerite')    c.innerHTML=renderHolerite();
+  else if(S.page==='categories')  c.innerHTML=renderCategories();
+  else if(S.page==='investments') c.innerHTML=renderInvestments();
+  else if(S.page==='cards')       c.innerHTML=renderCards();
+  else if(S.page==='metas')       c.innerHTML=renderMetas();
+  else if(S.page==='settings')   c.innerHTML=renderSettings();
+  attachPageEvents();
+  updateAppTitle();
+  // Scroll to top on page change
+  window.scrollTo(0,0);
+}
+
+// ─── SIDEBAR TOGGLE (mobile) ─────────────────────────────────────────────────
+function openSidebar(){
+  ge('sidebar').classList.add('open');
+  ge('sidebar-overlay').classList.add('show');
+}
+function closeSidebar(){
+  ge('sidebar').classList.remove('open');
+  ge('sidebar-overlay').classList.remove('show');
+}
+
+// ─── EVENTS ───────────────────────────────────────────────────────────────────
+ge('hamburger').addEventListener('click',openSidebar);
+ge('sidebar-overlay').addEventListener('click',closeSidebar);
+// names editing moved to Settings page
+updateSidebarNames();
+
+document.querySelectorAll('.nav-item[data-page]').forEach(function(n){
+  n.addEventListener('click',function(){
+    S.page=n.getAttribute('data-page');
+    S.filter='all';S.personFilter='all';S.search='';S.repPerson='all';
+    renderPage();
+    closeSidebar();
+  });
+});
+
+ge('btn-prev').addEventListener('click',function(){if(S.month===0){S.month=11;S.year--;}else S.month--;renderPage();});
+ge('btn-next').addEventListener('click',function(){if(S.month===11){S.month=0;S.year++;}else S.month++;renderPage();});
+ge('btn-new-sidebar').addEventListener('click',function(){closeSidebar();openAddTxModal();});
+
+ge('btn-import-file').addEventListener('change',function(e){
+  var file=e.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var data=JSON.parse(ev.target.result);
+      if(!data.transactions||!data.categories||!data.investments){alert('Arquivo inválido.');return;}
+      if(!confirm('Importar?\n\n• '+data.transactions.length+' lançamentos\n• '+data.categories.length+' categorias\n• '+data.investments.length+' investimentos\n\nDados atuais serão substituídos.'))return;
+      setTx(data.transactions);setCats(data.categories);setInv(data.investments);
+      renderPage();alert('✅ Dados importados com sucesso!');
+    }catch(err){alert('Erro ao ler o arquivo JSON.');}
+    e.target.value='';
+  };
+  reader.readAsText(file);
+});
+
+// ── SUPABASE AUTH INIT ───────────────────────────────────────────────────────
+// Wire login screen events
+ge('login-btn').onclick=doLogin;
+ge('register-btn').onclick=doRegister;
+ge('btn-logout').onclick=doLogout;
+
+ge('login-password').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+ge('login-email').addEventListener('keydown',function(e){if(e.key==='Enter')ge('login-password').focus();});
+ge('reg-password2').addEventListener('keydown',function(e){if(e.key==='Enter')doRegister();});
+
+// Tab toggle
+ge('tab-login').onclick=function(){
+  ge('form-login').style.display='block';ge('form-register').style.display='none';
+  ge('tab-login').style.background='var(--blue)';ge('tab-login').style.color='#fff';
+  ge('tab-register').style.background='none';ge('tab-register').style.color='var(--muted)';
+  ge('login-error').style.display='none';
+};
+ge('tab-register').onclick=function(){
+  ge('form-register').style.display='block';ge('form-login').style.display='none';
+  ge('tab-register').style.background='var(--blue)';ge('tab-register').style.color='#fff';
+  ge('tab-login').style.background='none';ge('tab-login').style.color='var(--muted)';
+  ge('register-error').style.display='none';
+};
+
+// Supabase auth state listener
+supa.auth.onAuthStateChange(function(event,session){
+  if(event==='SIGNED_IN'&&session){
+    _currentUser=session.user;
+    showLoading('Carregando seus dados...');
+    loadFromSupabase().then(function(){
+      hideLoading();hideLoginScreen();updateSidebarUser();renderPage();
+    });
+  } else if(event==='SIGNED_OUT'){
+    _currentUser=null;clearLocalData();showLoginScreen();hideLoading();
+  }
+});
+
+// Check initial session
+showLoading('Verificando sessão...');
+supa.auth.getSession().then(function(res){
+  if(res.data&&res.data.session){
+    _currentUser=res.data.session.user;
+    loadFromSupabase().then(function(){
+      hideLoading();hideLoginScreen();updateSidebarUser();renderPage();
+    });
+  } else {
+    hideLoading();showLoginScreen();
+  }
+});
+</script>
+</body>
+</html>
